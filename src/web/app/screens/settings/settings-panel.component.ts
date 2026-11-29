@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, output, signal } 
 import type { UserSettings } from '@shared/entities';
 import { AppStore } from '@shared/store';
 import { NotificationService } from '../../components';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../services/auth.service';
 import { SyncStatusService } from '../../services/sync-status.service';
 import { AccountPanelComponent } from '../account/account-panel.component';
@@ -103,6 +104,7 @@ const CLOUD_DESCRIPTION = 'Keep your progress safe and share it between devices.
           @case ('main') {
             <ng-container *ngTemplateOutlet="link; context: { $implicit: 'learning', label: 'Learning Settings', summary: learningSummary }" />
             <ng-container *ngTemplateOutlet="cloud" />
+            <p class="mt-auto pt-4 text-sm text-slate-600 dark:text-slate-300 select-text" data-testid="build-number">{{ buildLabel }}</p>
           }
           @case ('learning') {
             <ng-container *ngTemplateOutlet="link; context: { $implicit: 'flashcard', label: pages.flashcard.title, summary: pages.flashcard.summary }" />
@@ -202,6 +204,7 @@ export class SettingsPanelComponent {
     return p === 'main' ? '' : PAGE_TITLES[PARENT[p]];
   });
   protected readonly cloudDescription = CLOUD_DESCRIPTION;
+  protected readonly buildLabel = `Build ${environment.buildNumber || 'dev'}`;
   protected readonly button =
     'min-h-11 min-w-11 w-full rounded-xl bg-slate-800 dark:bg-slate-200 px-5 py-3 text-lg font-semibold text-white dark:text-slate-900';
   readonly closed = output<void>();

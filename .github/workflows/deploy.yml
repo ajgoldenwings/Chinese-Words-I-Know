@@ -44,6 +44,8 @@ jobs:
         working-directory: infra
       - name: Generate app configuration
         run: node scripts/write-environment.mjs cdk-outputs.json "${{ vars.AWS_REGION }}"
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
       - name: Build
         run: npx ng build --configuration production,cloud --base-href "/${{ github.event.repository.name }}/"
       - uses: actions/configure-pages@v5

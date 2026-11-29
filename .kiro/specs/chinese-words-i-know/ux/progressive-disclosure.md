@@ -21,7 +21,8 @@ Settings
 │       ├── Show Pinyin          (switch)
 │       ├── Show Characters      (switch)
 │       └── Audio                (switch)
-└── Save to Cloud                (button; see Cloud section below)
+├── Save to Cloud                (button; see Cloud section below)
+└── Build <number>               (plain text; see Build number below)
 ```
 
 A row that opens a page shows its title, a one-line summary, and a `›`. A switch row shows its label and a one-line plain-language description.
@@ -60,6 +61,13 @@ A row that opens a page shows its title, a one-line summary, and a `›`. A swit
 - Signed out hides the sync line and refresh icon
 
 
+
+**Build number (first page of the settings panel, last line):**
+- The first page ends with one line of plain text, "Build <number>" (for example "Build 128"), so a parent can tell which version of the app a device is running, for example when reporting a problem or checking that an update has arrived
+- It is not a row, switch or button. It is small secondary text, but still meets the contrast rules in [Accessibility](accessibility.md), and it is selectable so it can be copied
+- The number is the GitHub Actions run number of the deploy that built the app (`github.run_number`). It rises with every deploy. See [CI/CD](../cloud/ci-cd.md)
+- A build with no number (local `ng serve` or a local build) shows "Build dev"
+- It shows on the first page only, signed in or not, and is never a setting
 
 **Future flags (not yet implemented):**
 - `scoreDecayEnabled` — enables confidence score decay over time

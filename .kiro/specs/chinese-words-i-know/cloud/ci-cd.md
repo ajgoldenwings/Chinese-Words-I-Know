@@ -43,7 +43,7 @@ push to main
      ▼
 5. Generate app configuration     (added in Task 16)
    └── write src/web/environments/environment.generated.ts from cdk-outputs.json
-       (apiUrl, userPoolId, userPoolClientId, region)
+       (apiUrl, userPoolId, userPoolClientId, region, and buildNumber from BUILD_NUMBER = github.run_number)
      │
      ▼
 6. Build Angular app
@@ -56,6 +56,8 @@ push to main
 ```
 
 Before Task 16, steps 3 to 5 do not exist and the generated environment file has empty cloud values, so sync stays disabled.
+
+The build number shown in the settings panel (see [Progressive Disclosure](../ux/progressive-disclosure.md)) is `github.run_number`, passed to `scripts/write-environment.mjs` as the `BUILD_NUMBER` environment variable. A build without it (local) has an empty `buildNumber`, and the panel shows "Build dev".
 
 The CDK deploy runs before the Angular build because the app needs the API URL and Cognito IDs from the stack outputs.
 
