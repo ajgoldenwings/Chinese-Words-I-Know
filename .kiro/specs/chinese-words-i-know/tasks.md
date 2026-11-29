@@ -452,6 +452,19 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
   - [x] 24.4 Write tests
     - A pass has every word once; passes differ; no back-to-back repeat at a pass boundary; the first card and first target differ between sessions; confidence does not decide the order; every word comes up as a target
     - _Requirements: 2, 5_
+- [x] 25. Build number in the settings panel
+  - The first page of the settings panel ends with "Build <number>". See [Progressive Disclosure](ux/progressive-disclosure.md#settings-panel-pages) and [CI/CD](cloud/ci-cd.md)
+  - Demo: deploy twice; the settings panel shows a higher build number after the second deploy. A local `ng serve` shows "Build dev"
+  - [x] 25.1 Carry the number in the environment
+    - Add `buildNumber` to `Environment` (default empty); `write-environment.mjs` writes it from `BUILD_NUMBER`; the deploy workflow passes `github.run_number`
+    - _Requirements: 15_
+  - [x] 25.2 Show it in the settings panel
+    - A small, selectable "Build <number>" line at the end of the first page only; "Build dev" when empty
+    - _Requirements: 10, 15_
+  - [x] 25.3 Write tests
+    - Number shown on the first page and not on the other pages, "Build dev" when empty, generated file includes the number
+    - _Requirements: 15_
+
 ## Notes
 
 - The design has no Correctness Properties section, so this plan uses unit and integration tests only and no property-based tests
@@ -491,7 +504,9 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
     { "id": 25, "tasks": ["22.3", "23.1"] },
     { "id": 26, "tasks": ["23.2", "23.3", "23.4", "23.5"] },
     { "id": 27, "tasks": ["23.6", "24.1", "24.2", "24.3"] },
-    { "id": 28, "tasks": ["24.4"] }
+    { "id": 28, "tasks": ["24.4", "25.1"] },
+    { "id": 29, "tasks": ["25.2"] },
+    { "id": 30, "tasks": ["25.3"] }
   ]
 }
 ```

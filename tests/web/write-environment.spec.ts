@@ -15,6 +15,11 @@ describe('write-environment', () => {
     expect(src).toContain('"region": "us-east-1"');
   });
 
+  it('writes the build number, empty by default', () => {
+    expect(buildEnvironmentSource(outputs, 'us-east-1', '128')).toContain('"buildNumber": "128"');
+    expect(buildEnvironmentSource(outputs, 'us-east-1')).toContain('"buildNumber": ""');
+  });
+
   it('fails when an output is missing', () => {
     expect(() => buildEnvironmentSource({ A: {} }, 'us-east-1')).toThrow(/ApiUrl/);
   });

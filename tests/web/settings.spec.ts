@@ -91,6 +91,13 @@ describe('Settings panel', () => {
     expect(document.querySelectorAll('[data-testid^="toggle-"]').length).toBe(0);
     expect(q('settings-back')).toBeNull();
   });
+  it('shows the build number on the main page only, "Build dev" for a local build', async () => {
+    const { q, click } = await boot(new MemoryStorage());
+    click('settings');
+    expect(q('build-number')?.textContent?.trim()).toBe('Build dev');
+    click('open-learning');
+    expect(q('build-number')).toBeNull();
+  });
   it('Learning Settings opens Flashcard Settings and Listen + Tap Settings, and back returns step by step', async () => {
     const { q, click } = await boot(new MemoryStorage());
     click('settings');
