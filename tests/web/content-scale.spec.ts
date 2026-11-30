@@ -7,7 +7,7 @@ import { HomeComponent } from '../../src/web/app/screens/home/home.component';
 
 /** Validates: Requirements 4, 12 */
 describe('real content: home screen', () => {
-  it('renders a button for every category in a vertically scrollable container', () => {
+  it('renders a tile for every category in a vertically scrollable container', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: APP_STORAGE, useValue: new MemoryStorage() }],
@@ -15,10 +15,8 @@ describe('real content: home screen', () => {
     const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    (el.querySelector('[data-testid="categories-toggle"]') as HTMLElement).click();
-    fixture.detectChanges();
     const { categories } = loadContent();
-    const buttons = Array.from(el.querySelectorAll('[data-testid="category"]'));
+    const buttons = Array.from(el.querySelectorAll('[data-testid="category"], [data-testid="category-toggle"]'));
     expect(buttons).toHaveLength(categories.length);
     for (const c of categories) {
       expect(buttons.some((b) => b.textContent?.includes(c.name))).toBe(true);

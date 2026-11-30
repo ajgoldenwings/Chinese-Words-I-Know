@@ -465,6 +465,23 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
     - Number shown on the first page and not on the other pages, "Build dev" when empty, generated file includes the number
     - _Requirements: 15_
 
+- [x] 26. Bento grid home screen with subcategories
+  - Rebuild the home screen as a responsive bento grid with an expanding sub menu, following [Home Screen: Bento Grid](ux/home-bento.md)
+  - Demo: resize the browser from phone width to a wide desktop and the tiles reflow from 2 to 4, 6 and 8 columns. Press Animals and it unfolds into All, Pets, Wild and Farm. Pets opens flashcards with only the pets
+  - [x] 26.1 Add subcategories to the content model
+    - Optional `subcategories` on `Category`, validated on load (slug, unique, tag carried by at least one word). Seed Animals with Pets, Wild and Farm
+    - _Requirements: 4, 9_
+  - [x] 26.2 Filter flashcards by subcategory
+    - Optional `sub` query parameter on `/session/flashcard/:categoryId`; unknown `sub` falls back to the whole category
+    - _Requirements: 4, 9_
+  - [x] 26.3 Build the bento grid and the expanding tile
+    - Responsive columns (2, 4, 6, 8), Start Now as the large tile, category tiles, wide Listen & Tap and My Words tiles, dark-mode tints, expand in place with one open at a time, `Escape` to close, reduced-motion support
+    - Replaces the Categories disclosure button
+    - _Requirements: 9, 10_
+  - [x] 26.4 Write tests
+    - Grid classes per breakpoint, tile tap targets, expand and collapse behavior, sub-tile routes, flashcard `sub` filtering, content validation
+    - _Requirements: 4, 9, 10_
+
 ## Notes
 
 - The design has no Correctness Properties section, so this plan uses unit and integration tests only and no property-based tests
@@ -506,7 +523,10 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
     { "id": 27, "tasks": ["23.6", "24.1", "24.2", "24.3"] },
     { "id": 28, "tasks": ["24.4", "25.1"] },
     { "id": 29, "tasks": ["25.2"] },
-    { "id": 30, "tasks": ["25.3"] }
+    { "id": 30, "tasks": ["25.3"] },
+    { "id": 31, "tasks": ["26.1", "26.2"] },
+    { "id": 32, "tasks": ["26.3"] },
+    { "id": 33, "tasks": ["26.4"] }
   ]
 }
 ```

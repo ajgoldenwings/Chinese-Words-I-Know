@@ -117,4 +117,26 @@ describe('content loader: malformed data', () => {
       parseContent(clone(wordsJson), { ...clone(categoriesJson), contentVersion: 5 }),
     ).toThrow(ContentValidationError);
   });
+
+  it('rejects a subcategory whose tag no word carries', () => {
+    const cats = clone(categoriesJson) as { categories: Record<string, unknown>[] };
+    cats.categories[0]['subcategories'] = [{ id: 'nothing', name: 'Nothing', emoji: '❓' }];
+    expect(() => parseContent(clone(wordsJson), cats)).toThrow(ContentValidationError);
+  });
+
+  it('rejects a malformed or duplicated subcategory', () => {
+    const cats = clone(categoriesJson) as { categories: Record<string, unknown>[] };
+    cats.categories[0]['subcategories'] = [{ id: 'Bad Id', name: 'Bad', emoji: '❓' }];
+    expect(() => parseCategories(cats)).toThrow(ContentValidationError);
+    cats.categories[0]['subcategories'] = [
+      { id: 'pets', name: 'Pets', emoji: '🐶' },
+      { id: 'pets', name: 'Pets again', emoji: '🐶' },
+    ];
+    expect(() => parseCategories(cats)).toThrow(ContentValidationError);
+  });
+
+  it('seeds Animals with Pets, Wild and Farm', () => {
+    const animals = loadContent().categories.find((c) => c.id === 'animals');
+    expect(animals?.subcategories?.map((s) => s.id)).toEqual(['pets', 'wild', 'farm']);
+  });
 });

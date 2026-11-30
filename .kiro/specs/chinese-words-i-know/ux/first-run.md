@@ -7,39 +7,22 @@
 When no `localStorage` data exists, the app shows the home screen with one prominent affordance:
 
 - A large **"Start Now"** button in the center. Tapping it immediately begins the predetermined first session (Animals category, flashcard mode)
-- Below it, smaller activity buttons so the parent can choose a different starting point (see below). The categories sit behind one Categories button until it is pressed
+- Around it, smaller tiles in a responsive bento grid so the parent can choose a different starting point (see [Home Screen: Bento Grid](home-bento.md))
 - A faint settings icon (gear) in a corner. It is visible but understated; the child will not notice or tap it accidentally
 
 The app does not show a splash screen, tutorial overlay, or onboarding flow. The parent and child just tap Start Now and begin.
 
-## Activity buttons
+## Activity tiles
 
-The smaller buttons below Start Now are:
+The home screen is a bento grid. Its layout, breakpoints, category tiles and the subcategory sub menu are specified in [Home Screen: Bento Grid](home-bento.md). The tiles around Start Now are:
 
-| Button | What it does |
+| Tile | What it does |
 |---|---|
-| **Categories** | A single disclosure button. The category list is collapsed behind it and shows when it is pressed (see [Categories disclosure](#categories-disclosure)) |
-| **One per category** | Inside the revealed list. Starts a flashcard session for that category |
+| **One per category** | Starts a flashcard session for that category. A category with subcategories expands in place to offer All plus each subcategory |
 | **Listen & Tap** | Starts a listen + tap session. Shown only once at least one category has 4 or more words with an image, because the mode needs distinct images to tap. Target words come from a qualifying category, in random order (see [Session order](#session-order)). The three distractors come from the same category as the target |
 | **My Words** | Opens the My Words screen |
 
-When the buttons do not fit on one screen, the home screen scrolls vertically. Start Now stays at the top. There is no pagination and no menu.
-
-### Categories disclosure
-
-The home screen never shows the full category list on load. With many categories the list pushed Listen & Tap and My Words far down the page, so the categories are hidden until asked for.
-
-**Pattern: inline expand (accordion), not a modal, drawer or new screen.** It keeps the parent on the home screen, adds no navigation and no menu, needs no back button, and fits the progressive-disclosure rule that complexity is revealed intentionally.
-
-- **Order, top to bottom:** Start Now, the **Categories** button, Listen & Tap (when shown), My Words
-- **Collapsed (the default on every visit to home):** only the button shows. Its label is "Categories" with a `▾` chevron. The state is not saved, so home always opens collapsed
-- **Pressed:** the category buttons appear directly under the Categories button, in content order, and push Listen & Tap and My Words down. The chevron turns to `▴` and the label stays "Categories"
-- **Pressed again:** the list hides
-- **Choosing a category** navigates to its flashcard session as before. Coming back to home shows the list collapsed again
-- **Button size:** same width as the other activity buttons and at least 44pt high
-- **Accessibility:** the control is a real `<button>` with `aria-expanded` (true or false) and `aria-controls` pointing at the list. The chevron is decorative (`aria-hidden`). Expanding does not move focus, so the next Tab stop is the first category
-- **Motion:** none. The list appears and disappears at once, so there is no animation to disable for `prefers-reduced-motion`
-- **Hidden means removed:** collapsed category buttons are not rendered, so they are not focusable or read by screen readers
+When the grid does not fit on one screen, the home screen scrolls vertically. Start Now stays first. There is no pagination and no menu. The Categories disclosure button of earlier versions no longer exists: the category tiles are always visible.
 
 ## Returning user
 
@@ -79,7 +62,7 @@ The first session is always **Animals, flashcard mode**. This category has the m
 
 ## Home screen UI rules
 
-- Background: a single calm solid color or very subtle gradient, with no imagery that competes with the Start Now button
+- Background: a single calm solid color or very subtle gradient, with no imagery that competes with the Start Now tile. Category tiles use soft tints, and Start Now is the strongest color
 - No navigation bar, no tab bar, no hamburger menu
 - The only persistent UI element besides the content is the faint settings icon
-- "My Words" is one of the smaller activity buttons, not a separate top-level nav item
+- "My Words" is one of the smaller tiles, not a separate top-level nav item

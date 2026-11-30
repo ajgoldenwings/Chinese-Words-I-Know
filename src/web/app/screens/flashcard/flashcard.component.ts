@@ -36,6 +36,12 @@ export class FlashcardComponent {
     { initialValue: '' },
   );
 
+  /** Optional subcategory tag from `?sub=`. Unknown or empty subcategories fall back to the whole category. */
+  private readonly subId = toSignal(
+    this.route.queryParamMap.pipe(map((p) => p.get('sub') ?? '')),
+    { initialValue: '' },
+  );
+
   /** True on the Learn Next session that Start Now opens. Words then come from any category. */
   private readonly learnNext = this.route.snapshot.data['source'] === 'learn-next';
   protected readonly category = computed(
@@ -70,6 +76,7 @@ export class FlashcardComponent {
     // A new category starts from the first card.
     effect(() => {
       this.categoryId();
+      this.subId();
       untracked(() => {
         this.startPass();
         this.resetCard(0);
@@ -138,7 +145,11 @@ export class FlashcardComponent {
       this.queue.set(shufflePass(inFallback, last, this.random));
       return;
     }
-    const inCategory = this.content.words.filter((w) => w.category === this.categoryId());
+    const all = this.content.words.filter((w) => w.category === this.categoryId());
+    const sub = this.subId();
+    const isSub = this.category()?.subcategories?.some((s) => s.id === sub) ?? false;
+    const tagged = isSub ? all.filter((w) => w.tags.includes(sub)) : [];
+    const inCategory = tagged.length > 0 ? tagged : all;
     this.queue.set(shufflePass(inCategory, last, this.random));
   }
 
