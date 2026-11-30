@@ -66,10 +66,32 @@ describe('HomeComponent', () => {
   it('renders Start Now, category buttons, My Words and the settings gear', () => {
     const { el } = setup();
     expect(el.querySelector('[data-testid="start-now"]')?.textContent).toContain('Start Now');
-    expect(el.querySelectorAll('[data-testid="category"]').length).toBeGreaterThan(0);
+    expect(el.querySelector('[data-testid="categories-toggle"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="my-words"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="settings"]')).not.toBeNull();
     expect(el.querySelector('[role="tablist"], [role="menubar"]')).toBeNull();
+  });
+
+  describe('Categories disclosure', () => {
+    it('starts collapsed, shows the categories when pressed, and hides them when pressed again', () => {
+      const { fixture, el, click } = setup(content(0));
+      const toggle = () => el.querySelector('[data-testid="categories-toggle"]') as HTMLElement;
+      const count = () => el.querySelectorAll('[data-testid="category"]').length;
+
+      expect(count()).toBe(0);
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+      expect(toggle().getAttribute('aria-controls')).toBe('category-list');
+
+      click('categories-toggle');
+      fixture.detectChanges();
+      expect(count()).toBe(3);
+      expect(toggle().getAttribute('aria-expanded')).toBe('true');
+
+      click('categories-toggle');
+      fixture.detectChanges();
+      expect(count()).toBe(0);
+      expect(toggle().getAttribute('aria-expanded')).toBe('false');
+    });
   });
 
   describe('Start Now', () => {

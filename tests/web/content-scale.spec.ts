@@ -15,6 +15,8 @@ describe('real content: home screen', () => {
     const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('[data-testid="categories-toggle"]') as HTMLElement).click();
+    fixture.detectChanges();
     const { categories } = loadContent();
     const buttons = Array.from(el.querySelectorAll('[data-testid="category"]'));
     expect(buttons).toHaveLength(categories.length);

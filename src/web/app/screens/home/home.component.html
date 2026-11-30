@@ -19,16 +19,31 @@
   </button>
 
   <nav class="flex w-full max-w-md flex-col gap-3" aria-label="Activities">
-    @for (c of categories; track c.id) {
-      <a
-        [routerLink]="['/session/flashcard', c.id]"
-        class="flex min-h-11 items-center gap-3 rounded-2xl bg-white dark:bg-slate-900 px-5 py-3 text-lg text-slate-700 dark:text-slate-200 shadow-sm"
-        data-testid="category"
-      >
-        <span aria-hidden="true">{{ c.emoji }}</span>
-        <span>{{ c.name }}</span>
-      </a>
-    }
+    <button
+      type="button"
+      class="flex min-h-11 items-center justify-between rounded-2xl bg-white dark:bg-slate-900 px-5 py-3 text-lg text-slate-700 dark:text-slate-200 shadow-sm"
+      data-testid="categories-toggle"
+      aria-controls="category-list"
+      [attr.aria-expanded]="categoriesOpen()"
+      (click)="categoriesOpen.set(!categoriesOpen())"
+    >
+      <span>Categories</span>
+      <span aria-hidden="true">{{ categoriesOpen() ? '▴' : '▾' }}</span>
+    </button>
+    <div id="category-list" class="flex flex-col gap-3">
+      @if (categoriesOpen()) {
+        @for (c of categories; track c.id) {
+          <a
+            [routerLink]="['/session/flashcard', c.id]"
+            class="flex min-h-11 items-center gap-3 rounded-2xl bg-white dark:bg-slate-900 px-5 py-3 text-lg text-slate-700 dark:text-slate-200 shadow-sm"
+            data-testid="category"
+          >
+            <span aria-hidden="true">{{ c.emoji }}</span>
+            <span>{{ c.name }}</span>
+          </a>
+        }
+      }
+    </div>
     @if (showListen()) {
       <a
         routerLink="/session/listen"
