@@ -22,6 +22,8 @@ export class HomeComponent {
   readonly settingsOpen = signal(false);
 
   protected readonly categories = this.content.categories;
+  /** The category list is collapsed behind a button until it is pressed. Not persisted. */
+  protected readonly categoriesOpen = signal(false);
 
   protected readonly showListen = computed(() => {
     const counts = new Map<string, number>();
