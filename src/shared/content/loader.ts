@@ -112,12 +112,27 @@ function parseWord(file: string, raw: unknown, index: number): Word {
 function parseCategory(file: string, raw: unknown, index: number): Category {
   const path = `categories[${index}]`;
   const o = asObject(file, path, raw);
-  return {
+  const category: Category = {
     id: str(file, path, o, 'id'),
     name: str(file, path, o, 'name'),
     emoji: str(file, path, o, 'emoji'),
     coverImage: str(file, path, o, 'coverImage'),
   };
+  if (o['subcategories'] !== undefined) {
+    const subs = o['subcategories'];
+    if (!Array.isArray(subs)) fail(file, `${path}.subcategories`, 'must be an array');
+    category.subcategories = (subs as unknown[]).map((raw, i) => {
+      const subPath = `${path}.subcategories[${i}]`;
+      const so = asObject(file, subPath, raw);
+      return {
+        id: slug(file, subPath, so, 'id'),
+        name: str(file, subPath, so, 'name'),
+        emoji: str(file, subPath, so, 'emoji'),
+      };
+    });
+    uniqueIds(file, category.subcategories);
+  }
+  return category;
 }
 
 /** Validates the contents of words.json. Throws ContentValidationError if malformed. */
@@ -155,6 +170,15 @@ export function parseContent(rawWords: unknown, rawCategories: unknown): Content
       throw new ContentValidationError(
         `words.json: word "${word.id}" refers to unknown category "${word.category}"`,
       );
+    }
+  }
+  for (const cat of c.categories) {
+    for (const sub of cat.subcategories ?? []) {
+      if (!w.words.some((word) => word.category === cat.id && word.tags.includes(sub.id))) {
+        throw new ContentValidationError(
+          `categories.json: subcategory "${sub.id}" of "${cat.id}" has no word carrying the tag "${sub.id}"`,
+        );
+      }
     }
   }
   return { contentVersion: w.contentVersion, words: w.words, categories: c.categories };

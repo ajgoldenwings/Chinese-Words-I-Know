@@ -22,8 +22,18 @@ export class HomeComponent {
   readonly settingsOpen = signal(false);
 
   protected readonly categories = this.content.categories;
-  /** The category list is collapsed behind a button until it is pressed. Not persisted. */
-  protected readonly categoriesOpen = signal(false);
+  /** The category tile unfolded into its sub menu, or null. One at a time. Not persisted. */
+  protected readonly openCategoryId = signal<string | null>(null);
+
+  /** Soft tints for category tiles, repeated by position. Decoration only; each has a dark partner. */
+  private static readonly TINTS = [
+    'bg-rose-100 text-rose-950 dark:bg-rose-950 dark:text-rose-100',
+    'bg-orange-100 text-orange-950 dark:bg-orange-950 dark:text-orange-100',
+    'bg-yellow-100 text-yellow-950 dark:bg-yellow-900 dark:text-yellow-100',
+    'bg-lime-100 text-lime-950 dark:bg-lime-950 dark:text-lime-100',
+    'bg-cyan-100 text-cyan-950 dark:bg-cyan-950 dark:text-cyan-100',
+    'bg-violet-100 text-violet-950 dark:bg-violet-950 dark:text-violet-100',
+  ];
 
   protected readonly showListen = computed(() => {
     const counts = new Map<string, number>();
@@ -35,6 +45,21 @@ export class HomeComponent {
 
   constructor() {
     this.store.migrateContent(this.content);
+  }
+
+  protected tint(index: number): string {
+    return HomeComponent.TINTS[index % HomeComponent.TINTS.length];
+  }
+
+  protected toggleCategory(id: string): void {
+    this.openCategoryId.set(this.openCategoryId() === id ? null : id);
+  }
+
+  /** Escape closes the open sub menu and returns focus to its tile. */
+  protected closeSubMenu(event: Event): void {
+    if (this.openCategoryId() === null) return;
+    this.openCategoryId.set(null);
+    (event.currentTarget as HTMLElement).querySelector<HTMLElement>('button')?.focus();
   }
 
   openSettings(): void {
