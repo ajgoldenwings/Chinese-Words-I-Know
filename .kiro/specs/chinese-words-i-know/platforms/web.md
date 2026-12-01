@@ -63,7 +63,7 @@ The app registers an Angular service worker so it keeps working without a connec
 - The app shell (HTML, JS, CSS, the manifest) and the logo files in `assets/images/logo/` are precached
 - Images and audio are cached at runtime on first use (cache-first). They are not precached, because the full set is about 310 MB
 - The very first load needs a connection
-- A new app version activates on the next launch
+- A new app version activates on the next launch, or immediately when a parent taps **Check for updates** in the settings panel (`SwUpdate.checkForUpdate()`, then `activateUpdate()` and a page reload). The button is hidden when the service worker is not enabled. See [Progressive Disclosure](../ux/progressive-disclosure.md#check-for-updates)
 - Cached words work offline. Uncached words show the emoji fallback and play no audio
 - Future: a "download for offline" action per category
 
