@@ -482,16 +482,16 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
     - Grid classes per breakpoint, tile tap targets, expand and collapse behavior, sub-tile routes, flashcard `sub` filtering, content validation
     - _Requirements: 4, 9, 10_
 
-- [ ] 27. Check for updates button
+- [x] 27. Check for updates button
   - Add a small **Check for updates** button next to the build number on the first page of the settings panel. See [Progressive Disclosure](ux/progressive-disclosure.md#check-for-updates) and [Web](platforms/web.md#offline-pwa)
   - Demo: deploy a new build while the app is open on an iPhone Home Screen icon. Tap Check for updates; the app reloads and the build number is higher. Tap it again and it says "You're up to date"
-  - [ ] 27.1 Add an update service
+  - [x] 27.1 Add an update service
     - `UpdateService` wraps `SwUpdate`: `isEnabled`, and `check()` that returns `'updated' | 'current' | 'failed'`. On a found update it calls `activateUpdate()` and then reloads the page. Errors never reach the UI as raw text
     - _Requirements: 8, 16_
-  - [ ] 27.2 Add the button to the settings panel
+  - [x] 27.2 Add the button to the settings panel
     - Small button after the "Build <number>" text on the first page only, at least 44×44pt, with "Checking…", "Updating…", "You're up to date", and failure states. Hidden when the service worker is not enabled
     - _Requirements: 10, 15, 16_
-  - [ ] 27.3 Write tests
+  - [x] 27.3 Write tests
     - Button on the first page only and hidden when `isEnabled` is false, disabled while checking, each of the three results shows its message, an update triggers activate and reload, the 44×44pt target
     - _Requirements: 16_
 
