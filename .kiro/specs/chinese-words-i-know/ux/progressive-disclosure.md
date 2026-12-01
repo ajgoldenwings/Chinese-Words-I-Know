@@ -69,6 +69,18 @@ A row that opens a page shows its title, a one-line summary, and a `›`. A swit
 - A build with no number (local `ng serve` or a local build) shows "Build dev"
 - It shows on the first page only, signed in or not, and is never a setting
 
+**Check for updates (first page of the settings panel, same line as the build number):**
+<a id="check-for-updates"></a>
+- A small text-style button sits on the same line, right after "Build <number>". Its label is "Check for updates". It looks secondary, but its tap target is at least 44×44pt and its contrast meets [Accessibility](accessibility.md)
+- Tapping it calls the service worker's update check (`SwUpdate.checkForUpdate()`). While the check runs the button is disabled and shows "Checking…", so two checks never run at once
+- Results, in plain language:
+  - A newer build is found: the text becomes "Updating…", the new version is activated (`SwUpdate.activateUpdate()`), and the page reloads into it. Progress is saved on the device before the reload, so nothing is lost
+  - No newer build: "You're up to date" shows for a few seconds beside the button, then the button returns. This is a status message and not a toast, and nothing else advances on its own
+  - The check fails (offline or a network error): "Couldn't check. Try again when you're online." No raw error is shown
+- The button is hidden when the service worker is not running (local `ng serve`, a development build, or a browser without service worker support). Build dev shows no button
+- The button never appears on submenu pages and is never a setting
+- This replaces the need to close and reopen the app, or to delete and re-add the Home Screen icon, to pick up a new deploy
+
 **Future flags (not yet implemented):**
 - `scoreDecayEnabled` — enables confidence score decay over time
 - `analyticsEnabled` — enables usage analytics

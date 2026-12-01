@@ -187,3 +187,88 @@ describe('Settings panel', () => {
     expect(pinyin.textContent?.trim()).toBe(firstWord.pinyin);
   });
 });
+
+describe('Check for updates', () => {
+  async function bootWithSw(result: 'new' | 'none' | 'error', enabled = true) {
+    const { SwUpdate } = await import('@angular/service-worker');
+    const { PAGE_RELOAD } = await import('../../src/web/app/services/update.service');
+    const { vi } = await import('vitest');
+    const reload = vi.fn();
+    let finish: () => void = () => {};
+    const sw = {
+      isEnabled: enabled,
+      checkForUpdate: vi.fn(() =>
+        result === 'error'
+          ? Promise.reject(new Error('offline'))
+          : new Promise<boolean>((r) => (finish = () => r(result === 'new'))),
+      ),
+      activateUpdate: vi.fn(() => Promise.resolve(true)),
+    };
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([{ path: '', component: HomeComponent }]),
+        { provide: APP_STORAGE, useValue: new MemoryStorage() }, FIXED_ORDER,
+        { provide: SwUpdate, useValue: sw },
+        { provide: PAGE_RELOAD, useValue: reload },
+      ],
+    });
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/');
+    harness.detectChanges();
+    const q = (id: string) => document.querySelector(`[data-testid="${id}"]`) as HTMLElement | null;
+    const click = (id: string) => { q(id)!.click(); harness.detectChanges(); };
+    const settle = async () => { await new Promise((r) => setTimeout(r)); harness.detectChanges(); };
+    return { sw, reload, q, click, settle, finish: () => finish() };
+  }
+
+  it('shows next to the build number on the main page only, with a 44pt target', async () => {
+    const { q, click } = await bootWithSw('none');
+    click('settings');
+    expect(q('check-updates')?.textContent?.trim()).toBe('Check for updates');
+    expect(q('check-updates')?.className).toContain('min-h-11');
+    expect(q('check-updates')?.className).toContain('min-w-11');
+    click('open-learning');
+    expect(q('check-updates')).toBeNull();
+  });
+
+  it('is hidden when the service worker is not enabled', async () => {
+    const { q, click } = await bootWithSw('none', false);
+    click('settings');
+    expect(q('build-number')).not.toBeNull();
+    expect(q('check-updates')).toBeNull();
+  });
+
+  it('is disabled while checking, then says the app is up to date', async () => {
+    const { q, click, settle, finish, reload } = await bootWithSw('none');
+    click('settings');
+    click('check-updates');
+    expect(q('check-updates')?.textContent?.trim()).toBe('Checking…');
+    expect((q('check-updates') as HTMLButtonElement).disabled).toBe(true);
+    finish();
+    await settle();
+    expect(q('update-status')?.textContent).toContain("You're up to date");
+    expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('activates a found update and reloads', async () => {
+    const { sw, q, click, settle, finish, reload } = await bootWithSw('new');
+    click('settings');
+    click('check-updates');
+    finish();
+    await settle();
+    expect(sw.activateUpdate).toHaveBeenCalledTimes(1);
+    expect(reload).toHaveBeenCalledTimes(1);
+    expect(q('check-updates')?.textContent?.trim()).toBe('Updating…');
+  });
+
+  it('shows a plain message when the check fails', async () => {
+    const { q, click, settle, reload } = await bootWithSw('error');
+    click('settings');
+    click('check-updates');
+    await settle();
+    expect(q('update-status')?.textContent).toContain("Couldn't check");
+    expect(q('update-status')?.textContent).not.toContain('offline');
+    expect(reload).not.toHaveBeenCalled();
+  });
+});
