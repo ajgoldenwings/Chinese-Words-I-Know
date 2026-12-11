@@ -5,7 +5,12 @@
       "id": "animals",
       "name": "Animals",
       "emoji": "🐾",
-      "coverImage": "animals"
+      "coverImage": "animals",
+      "subcategories": [
+        { "id": "pets", "name": "Pets", "emoji": "🐶" },
+        { "id": "wild", "name": "Wild", "emoji": "🦁" },
+        { "id": "farm", "name": "Farm", "emoji": "🐄" }
+      ]
     },
     {
       "id": "food",

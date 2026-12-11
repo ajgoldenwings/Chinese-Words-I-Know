@@ -3,8 +3,10 @@ import { ChangeDetectionStrategy, Component, computed, inject, output, signal } 
 import type { UserSettings } from '@shared/entities';
 import { AppStore } from '@shared/store';
 import { NotificationService } from '../../components';
+import { environment } from '../../../environments/environment';
 import { AuthService } from '../../services/auth.service';
 import { SyncStatusService } from '../../services/sync-status.service';
+import { UpdateService } from '../../services/update.service';
 import { AccountPanelComponent } from '../account/account-panel.component';
 
 /** A learning setting shown as a switch. Cloud sync is a button, not a switch. */
@@ -103,6 +105,23 @@ const CLOUD_DESCRIPTION = 'Keep your progress safe and share it between devices.
           @case ('main') {
             <ng-container *ngTemplateOutlet="link; context: { $implicit: 'learning', label: 'Learning Settings', summary: learningSummary }" />
             <ng-container *ngTemplateOutlet="cloud" />
+            <div class="mt-auto flex flex-wrap items-center gap-x-3 pt-4 text-sm text-slate-600 dark:text-slate-300">
+              <p class="select-text" data-testid="build-number">{{ buildLabel }}</p>
+              @if (updates.isEnabled) {
+                <button
+                  type="button"
+                  class="min-h-11 min-w-11 rounded-lg px-2 text-sm font-medium underline disabled:opacity-60"
+                  data-testid="check-updates"
+                  [disabled]="updateState() === 'checking' || updateState() === 'updating'"
+                  (click)="checkForUpdates()"
+                >
+                  {{ updateLabel() }}
+                </button>
+                @if (updateMessage(); as msg) {
+                  <span role="status" data-testid="update-status">{{ msg }}</span>
+                }
+              }
+            </div>
           }
           @case ('learning') {
             <ng-container *ngTemplateOutlet="link; context: { $implicit: 'flashcard', label: pages.flashcard.title, summary: pages.flashcard.summary }" />
@@ -192,6 +211,19 @@ export class SettingsPanelComponent {
   protected readonly auth = inject(AuthService);
   protected readonly syncStatus = inject(SyncStatusService);
   private readonly notifications = inject(NotificationService);
+  protected readonly updates = inject(UpdateService);
+  protected readonly updateState = signal<'idle' | 'checking' | 'updating' | 'current' | 'failed'>('idle');
+  protected readonly updateLabel = computed(() => {
+    const s = this.updateState();
+    return s === 'checking' ? 'Checking…' : s === 'updating' ? 'Updating…' : 'Check for updates';
+  });
+  protected readonly updateMessage = computed(() => {
+    const s = this.updateState();
+    if (s === 'current') return "You're up to date";
+    if (s === 'failed') return "Couldn't check. Try again when you're online.";
+    return '';
+  });
+  private statusTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly pages = LEARNING_PAGES;
   protected readonly learningSummary = LEARNING_SUMMARY;
   /** The panel always opens on the main page. */
@@ -202,6 +234,7 @@ export class SettingsPanelComponent {
     return p === 'main' ? '' : PAGE_TITLES[PARENT[p]];
   });
   protected readonly cloudDescription = CLOUD_DESCRIPTION;
+  protected readonly buildLabel = `Build ${environment.buildNumber || 'dev'}`;
   protected readonly button =
     'min-h-11 min-w-11 w-full rounded-xl bg-slate-800 dark:bg-slate-200 px-5 py-3 text-lg font-semibold text-white dark:text-slate-900';
   readonly closed = output<void>();
@@ -226,6 +259,19 @@ export class SettingsPanelComponent {
   protected toggle(key: LearningFlag, event: Event): void {
     const changes: Partial<UserSettings> = { [key]: (event.target as HTMLInputElement).checked };
     this.store.updateSettings(changes);
+  }
+  protected async checkForUpdates(): Promise<void> {
+    if (this.updateState() === 'checking' || this.updateState() === 'updating') return;
+    clearTimeout(this.statusTimer);
+    this.updateState.set('checking');
+    const result = await this.updates.check();
+    if (result === 'updated') {
+      this.updateState.set('updating');
+      this.updates.reloadPage();
+      return;
+    }
+    this.updateState.set(result);
+    this.statusTimer = setTimeout(() => this.updateState.set('idle'), 5000);
   }
   protected refresh(): void {
     void this.syncStatus.refresh();

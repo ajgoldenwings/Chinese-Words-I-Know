@@ -3,20 +3,20 @@ import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@shared/content';
 import { AppStore, APP_STORAGE, MemoryStorage, migrateContent } from '@shared/store';
-import { CategoriesComponent } from '../../src/web/app/screens/categories/categories.component';
+import { HomeComponent } from '../../src/web/app/screens/home/home.component';
 
 /** Validates: Requirements 4, 12 */
-describe('real content: categories screen', () => {
-  it('renders a button for every category in a vertically scrollable container', () => {
+describe('real content: home screen', () => {
+  it('renders a tile for every category in a vertically scrollable container', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: APP_STORAGE, useValue: new MemoryStorage() }],
     });
-    const fixture = TestBed.createComponent(CategoriesComponent);
+    const fixture = TestBed.createComponent(HomeComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const { categories } = loadContent();
-    const buttons = Array.from(el.querySelectorAll('[data-testid="category"]'));
+    const buttons = Array.from(el.querySelectorAll('[data-testid="category"], [data-testid="category-toggle"]'));
     expect(buttons).toHaveLength(categories.length);
     for (const c of categories) {
       expect(buttons.some((b) => b.textContent?.includes(c.name))).toBe(true);

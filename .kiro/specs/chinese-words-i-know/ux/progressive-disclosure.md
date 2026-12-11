@@ -21,7 +21,8 @@ Settings
 │       ├── Show Pinyin          (switch)
 │       ├── Show Characters      (switch)
 │       └── Audio                (switch)
-└── Save to Cloud                (button; see Cloud section below)
+├── Save to Cloud                (button; see Cloud section below)
+└── Build <number>               (plain text; see Build number below)
 ```
 
 A row that opens a page shows its title, a one-line summary, and a `›`. A switch row shows its label and a one-line plain-language description.
@@ -60,6 +61,25 @@ A row that opens a page shows its title, a one-line summary, and a `›`. A swit
 - Signed out hides the sync line and refresh icon
 
 
+
+**Build number (first page of the settings panel, last line):**
+- The first page ends with one line of plain text, "Build <number>" (for example "Build 128"), so a parent can tell which version of the app a device is running, for example when reporting a problem or checking that an update has arrived
+- It is not a row, switch or button. It is small secondary text, but still meets the contrast rules in [Accessibility](accessibility.md), and it is selectable so it can be copied
+- The number is the GitHub Actions run number of the deploy that built the app (`github.run_number`). It rises with every deploy. See [CI/CD](../cloud/ci-cd.md)
+- A build with no number (local `ng serve` or a local build) shows "Build dev"
+- It shows on the first page only, signed in or not, and is never a setting
+
+**Check for updates (first page of the settings panel, same line as the build number):**
+<a id="check-for-updates"></a>
+- A small text-style button sits on the same line, right after "Build <number>". Its label is "Check for updates". It looks secondary, but its tap target is at least 44×44pt and its contrast meets [Accessibility](accessibility.md)
+- Tapping it calls the service worker's update check (`SwUpdate.checkForUpdate()`). While the check runs the button is disabled and shows "Checking…", so two checks never run at once
+- Results, in plain language:
+  - A newer build is found: the text becomes "Updating…", the new version is activated (`SwUpdate.activateUpdate()`), and the page reloads into it. Progress is saved on the device before the reload, so nothing is lost
+  - No newer build: "You're up to date" shows for a few seconds beside the button, then the button returns. This is a status message and not a toast, and nothing else advances on its own
+  - The check fails (offline or a network error): "Couldn't check. Try again when you're online." No raw error is shown
+- The button is hidden when the service worker is not running (local `ng serve`, a development build, or a browser without service worker support). Build dev shows no button
+- The button never appears on submenu pages and is never a setting
+- This replaces the need to close and reopen the app, or to delete and re-add the Home Screen icon, to pick up a new deploy
 
 **Future flags (not yet implemented):**
 - `scoreDecayEnabled` — enables confidence score decay over time

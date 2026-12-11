@@ -45,6 +45,8 @@ function setup(custom?: TestContent) {
   // The content is read lazily, so swapping it before the first render is enough.
   if (custom) {
     (fixture.componentInstance as unknown as { content: TestContent }).content = custom;
+    (fixture.componentInstance as unknown as { categories: Category[] }).categories =
+      custom.categories;
   }
   const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const store = TestBed.inject(AppStore);
@@ -61,14 +63,97 @@ function learn(store: InstanceType<typeof AppStore>, id: string, score = 0.4, se
 }
 
 describe('HomeComponent', () => {
-  it('renders Start Now, Categories, My Words and the settings gear', () => {
+  it('renders Start Now, category tiles, My Words and the settings gear', () => {
     const { el } = setup();
     expect(el.querySelector('[data-testid="start-now"]')?.textContent).toContain('Start Now');
-    expect(el.querySelector('[data-testid="categories"]')?.getAttribute('href')).toBe('/categories');
-    expect(el.querySelector('[data-testid="category"]')).toBeNull();
+    expect(el.querySelector('[data-testid="category"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="my-words"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="settings"]')).not.toBeNull();
     expect(el.querySelector('[role="tablist"], [role="menubar"]')).toBeNull();
+  });
+
+  describe('bento grid', () => {
+    it('lists Start Now first and every category as a tile', () => {
+      const { el } = setup(content(0));
+      const grid = el.querySelector('[data-testid="bento-grid"]') as HTMLElement;
+      expect(grid.firstElementChild?.getAttribute('data-testid')).toBe('start-now');
+      expect(el.querySelectorAll('[data-testid="category"]').length).toBe(3);
+    });
+
+    it('uses 2, 4, 6 and 8 columns by width', () => {
+      const { el } = setup(content(0));
+      const cls = (el.querySelector('[data-testid="bento-grid"]') as HTMLElement).className;
+      for (const c of ['grid-cols-2', 'sm:grid-cols-4', 'lg:grid-cols-6', '2xl:grid-cols-8', 'grid-flow-dense']) {
+        expect(cls).toContain(c);
+      }
+    });
+
+    it('a category without subcategories links straight to its flashcards', () => {
+      const { el } = setup(content(0));
+      const link = el.querySelector('[data-testid="category"]') as HTMLAnchorElement;
+      expect(link.getAttribute('href')).toBe('/session/flashcard/colors');
+    });
+  });
+
+  describe('sub menu', () => {
+    const withSubs = (): TestContent => {
+      const c = content(0);
+      (c.categories[1] as Category).subcategories = [
+        { id: 'pets', name: 'Pets', emoji: '🐶' },
+        { id: 'wild', name: 'Wild', emoji: '🦁' },
+      ];
+      (c.categories[2] as Category).subcategories = [{ id: 'fruit', name: 'Fruit', emoji: '🍎' }];
+      return c;
+    };
+    const toggles = (el: HTMLElement) =>
+      Array.from(el.querySelectorAll<HTMLElement>('[data-testid="category-toggle"]'));
+
+    it('starts closed, unfolds All plus each subcategory, and closes when pressed again', () => {
+      const { fixture, el } = setup(withSubs());
+      const [animals] = toggles(el);
+      expect(animals.getAttribute('aria-expanded')).toBe('false');
+      expect(el.querySelectorAll('[data-testid="subcategory"]').length).toBe(0);
+
+      animals.click();
+      fixture.detectChanges();
+      expect(animals.getAttribute('aria-expanded')).toBe('true');
+      const group = el.querySelector(`#${animals.getAttribute('aria-controls')}`) as HTMLElement;
+      expect(group.getAttribute('role')).toBe('group');
+      expect(el.querySelector('[data-testid="subcategory-all"]')?.getAttribute('href')).toBe('/session/flashcard/animals');
+      const subs = Array.from(el.querySelectorAll('[data-testid="subcategory"]'));
+      expect(subs.map((a) => a.getAttribute('href'))).toEqual(['/session/flashcard/animals?sub=pets', '/session/flashcard/animals?sub=wild']);
+
+      animals.click();
+      fixture.detectChanges();
+      expect(el.querySelectorAll('[data-testid="subcategory"]').length).toBe(0);
+    });
+
+    it('only one tile is open at a time', () => {
+      const { fixture, el } = setup(withSubs());
+      const [animals, food] = toggles(el);
+      animals.click();
+      fixture.detectChanges();
+      food.click();
+      fixture.detectChanges();
+      expect(animals.getAttribute('aria-expanded')).toBe('false');
+      expect(food.getAttribute('aria-expanded')).toBe('true');
+      expect(el.querySelectorAll('[data-testid="subcategory"]').length).toBe(1);
+    });
+
+    it('Escape closes it and returns focus to the tile', () => {
+      const { fixture, el } = setup(withSubs());
+      const [animals] = toggles(el);
+      document.body.appendChild(el);
+      animals.click();
+      fixture.detectChanges();
+      (el.querySelector('[data-testid="subcategory"]') as HTMLElement).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      fixture.detectChanges();
+      expect(animals.getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(animals);
+      el.remove();
+    });
   });
 
   describe('Start Now', () => {

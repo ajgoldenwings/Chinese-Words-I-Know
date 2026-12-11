@@ -5,7 +5,7 @@ Chinese Words I Know helps a parent and a young child (around age 3) learn Manda
 ## Rules for any UI change
 
 - A learning session shows a full-screen image and the word, with a small, faint back button. The only other controls are the ones the session needs: the flashcard ✓ and ✗ buttons, and in Listen + Tap the Next button and an optional medium-sized Repeat button at the bottom.
-- The home screen has one large Start Now button, smaller activity buttons below it, and a faint settings gear. No navigation bar, tab bar, or menu.
+- The home screen is a responsive bento grid (2, 4, 6, 8 columns by width): one large Start Now tile, category tiles, and Listen & Tap and My Words tiles, plus a faint settings gear. A category with subcategories expands in place to show them. No navigation bar, tab bar, or menu. See `ux/home-bento.md`.
 - Complexity stays hidden. Settings are individual boolean flags that appear only in the settings panel. Learning settings are grouped by session type (Flashcard, Listen + Tap) on drill-down pages under Learning Settings.
 - Every tap target is at least 44×44pt, even when it looks smaller.
 - Nothing times out or advances on its own. The child sets the pace.

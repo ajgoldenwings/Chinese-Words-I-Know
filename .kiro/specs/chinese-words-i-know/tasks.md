@@ -134,7 +134,7 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
   - Demo: the app loads to a calm home screen; a child can tap Start Now without guidance
   - [x] 8.1 Build the home layout
     - A large **Start Now** button in the center
-    - Below it, smaller buttons: **Categories** (opens the category list, see task 25), **Listen & Tap** (shown only when a category has at least 4 words with an image), and **My Words**
+    - Below it, smaller buttons: one per category (flashcards), **Listen & Tap** (shown only when a category has at least 4 words with an image), and **My Words**
     - A faint gear icon opens the settings panel
     - No navigation bar, tab bar, or visible menu
     - The screen scrolls vertically when the buttons do not fit
@@ -452,15 +452,49 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
   - [x] 24.4 Write tests
     - A pass has every word once; passes differ; no back-to-back repeat at a pass boundary; the first card and first target differ between sessions; confidence does not decide the order; every word comes up as a target
     - _Requirements: 2, 5_
-- [x] 25. Categories button on the Home Screen
-  - Replace the per-category buttons on the home screen with one **Categories** button that opens `/categories`. See [First-Run Experience](ux/first-run.md#activity-buttons)
-  - Demo: the home screen shows Start Now, Categories, Listen & Tap and My Words; Categories lists every category and a tap starts its flashcards
-  - [x] 25.1 Build the Categories screen and route
-    - One button per category (emoji and name), the faint back button, vertical scroll, tap targets of at least 44×44pt
-    - _Requirements: 4, 9, 10_
-  - [x] 25.2 Update the home screen and tests
-    - Home shows one Categories button; the category list test moves to the Categories screen
+- [x] 25. Build number in the settings panel
+  - The first page of the settings panel ends with "Build <number>". See [Progressive Disclosure](ux/progressive-disclosure.md#settings-panel-pages) and [CI/CD](cloud/ci-cd.md)
+  - Demo: deploy twice; the settings panel shows a higher build number after the second deploy. A local `ng serve` shows "Build dev"
+  - [x] 25.1 Carry the number in the environment
+    - Add `buildNumber` to `Environment` (default empty); `write-environment.mjs` writes it from `BUILD_NUMBER`; the deploy workflow passes `github.run_number`
+    - _Requirements: 15_
+  - [x] 25.2 Show it in the settings panel
+    - A small, selectable "Build <number>" line at the end of the first page only; "Build dev" when empty
+    - _Requirements: 10, 15_
+  - [x] 25.3 Write tests
+    - Number shown on the first page and not on the other pages, "Build dev" when empty, generated file includes the number
+    - _Requirements: 15_
+
+- [x] 26. Bento grid home screen with subcategories
+  - Rebuild the home screen as a responsive bento grid with an expanding sub menu, following [Home Screen: Bento Grid](ux/home-bento.md)
+  - Demo: resize the browser from phone width to a wide desktop and the tiles reflow from 2 to 4, 6 and 8 columns. Press Animals and it unfolds into All, Pets, Wild and Farm. Pets opens flashcards with only the pets
+  - [x] 26.1 Add subcategories to the content model
+    - Optional `subcategories` on `Category`, validated on load (slug, unique, tag carried by at least one word). Seed Animals with Pets, Wild and Farm
+    - _Requirements: 4, 9_
+  - [x] 26.2 Filter flashcards by subcategory
+    - Optional `sub` query parameter on `/session/flashcard/:categoryId`; unknown `sub` falls back to the whole category
+    - _Requirements: 4, 9_
+  - [x] 26.3 Build the bento grid and the expanding tile
+    - Responsive columns (2, 4, 6, 8), Start Now as the large tile, category tiles, wide Listen & Tap and My Words tiles, dark-mode tints, expand in place with one open at a time, `Escape` to close, reduced-motion support
+    - Replaces the Categories disclosure button
     - _Requirements: 9, 10_
+  - [x] 26.4 Write tests
+    - Grid classes per breakpoint, tile tap targets, expand and collapse behavior, sub-tile routes, flashcard `sub` filtering, content validation
+    - _Requirements: 4, 9, 10_
+
+- [x] 27. Check for updates button
+  - Add a small **Check for updates** button next to the build number on the first page of the settings panel. See [Progressive Disclosure](ux/progressive-disclosure.md#check-for-updates) and [Web](platforms/web.md#offline-pwa)
+  - Demo: deploy a new build while the app is open on an iPhone Home Screen icon. Tap Check for updates; the app reloads and the build number is higher. Tap it again and it says "You're up to date"
+  - [x] 27.1 Add an update service
+    - `UpdateService` wraps `SwUpdate`: `isEnabled`, and `check()` that returns `'updated' | 'current' | 'failed'`. On a found update it calls `activateUpdate()` and then reloads the page. Errors never reach the UI as raw text
+    - _Requirements: 8, 16_
+  - [x] 27.2 Add the button to the settings panel
+    - Small button after the "Build <number>" text on the first page only, at least 44×44pt, with "Checking…", "Updating…", "You're up to date", and failure states. Hidden when the service worker is not enabled
+    - _Requirements: 10, 15, 16_
+  - [x] 27.3 Write tests
+    - Button on the first page only and hidden when `isEnabled` is false, disabled while checking, each of the three results shows its message, an update triggers activate and reload, the 44×44pt target
+    - _Requirements: 16_
+
 ## Notes
 
 - The design has no Correctness Properties section, so this plan uses unit and integration tests only and no property-based tests
@@ -500,9 +534,15 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
     { "id": 25, "tasks": ["22.3", "23.1"] },
     { "id": 26, "tasks": ["23.2", "23.3", "23.4", "23.5"] },
     { "id": 27, "tasks": ["23.6", "24.1", "24.2", "24.3"] },
-    { "id": 28, "tasks": ["24.4"] },
-    { "id": 29, "tasks": ["25.1"] },
-    { "id": 30, "tasks": ["25.2"] }
+    { "id": 28, "tasks": ["24.4", "25.1"] },
+    { "id": 29, "tasks": ["25.2"] },
+    { "id": 30, "tasks": ["25.3"] },
+    { "id": 31, "tasks": ["26.1", "26.2"] },
+    { "id": 32, "tasks": ["26.3"] },
+    { "id": 33, "tasks": ["26.4"] },
+    { "id": 34, "tasks": ["27.1"] },
+    { "id": 35, "tasks": ["27.2"] },
+    { "id": 36, "tasks": ["27.3"] }
   ]
 }
 ```

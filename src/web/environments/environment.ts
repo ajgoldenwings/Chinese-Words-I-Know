@@ -5,6 +5,8 @@ export interface Environment {
   userPoolId: string;
   userPoolClientId: string;
   region: string;
+  /** CI run number of the deploy. Empty for local builds. */
+  buildNumber: string;
 }
 
 export const environment: Environment = {
@@ -13,4 +15,5 @@ export const environment: Environment = {
   userPoolId: '',
   userPoolClientId: '',
   region: '',
+  buildNumber: '',
 };

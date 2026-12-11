@@ -37,10 +37,11 @@ The app follows the device's theme. There is no toggle in the app, and the theme
 - English word labels: minimum **24pt** in session screens
 - Pinyin labels (when shown): minimum **18pt**
 - Chinese character labels (when shown): minimum **28pt**
-- Home screen and category button text: minimum **20pt**
+- Home screen tile and sub-tile text: minimum **20pt**
 
 ## Motion
 - Animations should be calm and brief (≤ 300ms for transitions)
+- Home screen sub-tiles fade in over 150ms, and appear at once under `prefers-reduced-motion: reduce`
 - No flashing or strobing effects
 - Future: respect the device `prefers-reduced-motion` media query to disable animations for users with vestibular disorders
 

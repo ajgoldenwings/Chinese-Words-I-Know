@@ -19,7 +19,7 @@ const words = loadContent().words.filter((w) => w.category === 'animals');
 const english = (el: HTMLElement) =>
   el.querySelector('main button span.text-4xl')?.textContent?.trim();
 
-async function setup(seed: Record<string, number> = {}) {
+async function setup(seed: Record<string, number> = {}, url = '/session/flashcard/animals') {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
@@ -35,7 +35,7 @@ async function setup(seed: Record<string, number> = {}) {
     store.setWordState({ ...createDefaultWordState(id), confidenceScore: score });
   }
   const harness = await RouterTestingHarness.create();
-  await harness.navigateByUrl('/session/flashcard/animals');
+  await harness.navigateByUrl(url);
   harness.detectChanges();
   const el = harness.routeNativeElement as HTMLElement;
   const tap = (selector: string) => {
@@ -44,6 +44,29 @@ async function setup(seed: Record<string, number> = {}) {
   };
   return { harness, el, store, tap };
 }
+
+describe('FlashcardComponent subcategory', () => {
+  const seen = async (url: string) => {
+    const { el, tap } = await setup({}, url);
+    const out = new Set<string | undefined>();
+    for (let i = 0; i < 40; i++) {
+      out.add(english(el));
+      tap('main > button');
+      tap('.got-it');
+    }
+    return out;
+  };
+
+  it('?sub= limits the pass to words carrying that tag', async () => {
+    const pets = words.filter((w) => w.tags.includes('pets')).map((w) => w.english);
+    expect(pets.length).toBeGreaterThan(0);
+    expect([...(await seen('/session/flashcard/animals?sub=pets'))].sort()).toEqual([...pets].sort());
+  });
+
+  it('an unknown sub falls back to the whole category', async () => {
+    expect((await seen('/session/flashcard/animals?sub=nope')).size).toBe(words.length);
+  });
+});
 
 describe('FlashcardComponent session', () => {
   it('✓ adds 0.08 and ✗ subtracts 0.12 on the answered word', async () => {

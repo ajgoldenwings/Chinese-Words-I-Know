@@ -25,6 +25,7 @@ Detailed specs live in the folders below. This document holds the core entities,
 | [Accessibility](ux/accessibility.md) | Touch targets, contrast, font sizes, motion |
 | [Progressive Disclosure](ux/progressive-disclosure.md) | `UserSettings` flags and settings panel behavior |
 | [First-Run Experience](ux/first-run.md) | Home screen, Start Now, returning-user behavior |
+| [Home Screen: Bento Grid](ux/home-bento.md) | Responsive bento layout, category tiles, subcategory sub menu |
 | [Error Handling](ux/error-handling.md) | Error categories and how each is shown |
 
 ### Content
@@ -121,6 +122,12 @@ Category
   name: string                // "Animals"
   emoji: string               // 🐾
   coverImage: string
+  subcategories?: Subcategory[]  // optional; a subcategory is the words of this category that carry its tag (see Home Screen: Bento Grid)
+
+Subcategory
+  id: string                  // slug; equals the word tag, e.g. "pets"
+  name: string               // "Pets"
+  emoji: string               // 🐶
 
 UserWordState                      // keyed by Word.id (wordId)
   wordId: string
@@ -252,7 +259,7 @@ chinese-words-i-know/
 | Animation / gestures | Angular Animations + HammerJS | Angular Animations for transitions; HammerJS for long-press and swipe gestures |
 | Styling | Tailwind CSS v4 | Utility-first; CSS-first config (no `tailwind.config.js`); set up through the Angular CLI's Tailwind support |
 | State + persistence | NgRx SignalStore + localStorage | Angular-native signals-based store; localStorage persistence via custom plugin |
-| Routing | Angular Router with hash location | `withHashLocation()` avoids 404s on refresh because GitHub Pages has no rewrites. Routes: `/`, `/session/flashcard/:categoryId`, `/session/learn-next` (Start Now for a returning user), `/session/listen`, `/my-words`. Settings is an overlay with no route |
+| Routing | Angular Router with hash location | `withHashLocation()` avoids 404s on refresh because GitHub Pages has no rewrites. Routes: `/`, `/session/flashcard/:categoryId` (optional `?sub=<subcategoryId>`), `/session/learn-next` (Start Now for a returning user), `/session/listen`, `/my-words`. Settings is an overlay with no route |
 | Testing | Vitest + Angular Testing Library | Vitest is the Angular CLI's default runner, so no extra plugin is needed |
 | Audio | `HTMLAudioElement` (native) | No dependency needed for pre-recorded file playback; works in Capacitor WebViews |
 | Offline | Angular service worker (PWA) | Precaches the app shell; caches images and audio on first use |
