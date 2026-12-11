@@ -1,4 +1,6 @@
-<main class="relative min-h-dvh bg-white dark:bg-slate-900 p-4 pt-14 text-slate-900 dark:text-slate-100">
+<main
+  class="relative min-h-dvh bg-white dark:bg-slate-900 p-4 pt-14 text-slate-900 dark:text-slate-100"
+>
   <a
     routerLink="/"
     aria-label="Back"
@@ -7,40 +9,196 @@
     >←</a
   >
   <h1 class="mb-4 text-3xl font-semibold">My Words</h1>
-  @for (section of sections(); track section.id) {
-    <section class="mb-8" [attr.data-testid]="'list-' + section.id">
-      <h2 class="mb-3 text-2xl font-semibold">{{ section.title }}</h2>
-      @if (section.words.length) {
+  <div
+    class="-mx-4 mb-3 flex gap-2 overflow-x-auto px-4 pb-2"
+    role="group"
+    aria-label="Filter words"
+    data-testid="filters"
+  >
+    <button
+      type="button"
+      class="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-4 text-base"
+      data-testid="filter-all"
+      [attr.aria-pressed]="!filtering()"
+      [class.border-2]="!filtering()"
+      [class.font-semibold]="!filtering()"
+      (click)="clearFilters()"
+    >
+      All
+    </button>
+    @for (l of levels; track l.id) {
+      <button
+        type="button"
+        class="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-4 text-base"
+        [attr.data-testid]="'filter-level-' + l.id"
+        [attr.aria-pressed]="filters().level === l.id"
+        [class.border-2]="filters().level === l.id"
+        [class.font-semibold]="filters().level === l.id"
+        (click)="toggle('level', l.id)"
+      >
+        @if (filters().level === l.id) {
+          <span aria-hidden="true">✓</span>
+        }
+        {{ l.label }}
+      </button>
+    }
+    <button
+      type="button"
+      class="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-4 text-base"
+      data-testid="filter-known"
+      [attr.aria-pressed]="filters().learned === 'known'"
+      [class.border-2]="filters().learned === 'known'"
+      [class.font-semibold]="filters().learned === 'known'"
+      (click)="toggle('learned', 'known')"
+    >
+      @if (filters().learned === 'known') {
+        <span aria-hidden="true">✓</span>
+      }
+      Known only
+    </button>
+    <button
+      type="button"
+      class="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-4 text-base"
+      data-testid="filter-not-known"
+      [attr.aria-pressed]="filters().learned === 'not-known'"
+      [class.border-2]="filters().learned === 'not-known'"
+      [class.font-semibold]="filters().learned === 'not-known'"
+      (click)="toggle('learned', 'not-known')"
+    >
+      @if (filters().learned === 'not-known') {
+        <span aria-hidden="true">✓</span>
+      }
+      Not Known yet
+    </button>
+    <button
+      type="button"
+      class="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-4 text-base"
+      data-testid="filter-learn-next"
+      [attr.aria-pressed]="filters().learnNext"
+      [class.border-2]="filters().learnNext"
+      [class.font-semibold]="filters().learnNext"
+      (click)="toggle('learnNext', true)"
+    >
+      @if (filters().learnNext) {
+        <span aria-hidden="true">✓</span>
+      }
+      Learn Next
+    </button>
+    <button
+      type="button"
+      class="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-4 text-base"
+      data-testid="filter-not-seen"
+      [attr.aria-pressed]="filters().notSeen"
+      [class.border-2]="filters().notSeen"
+      [class.font-semibold]="filters().notSeen"
+      (click)="toggle('notSeen', true)"
+    >
+      @if (filters().notSeen) {
+        <span aria-hidden="true">✓</span>
+      }
+      Not seen yet
+    </button>
+    @for (c of categories; track c.id) {
+      <button
+        type="button"
+        class="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border px-4 text-base"
+        [attr.data-testid]="'filter-category-' + c.id"
+        [attr.aria-pressed]="filters().categoryId === c.id"
+        [class.border-2]="filters().categoryId === c.id"
+        [class.font-semibold]="filters().categoryId === c.id"
+        (click)="toggle('categoryId', c.id)"
+      >
+        @if (filters().categoryId === c.id) {
+          <span aria-hidden="true">✓</span>
+        }
+        <span aria-hidden="true">{{ c.emoji }}</span> {{ c.name }}
+      </button>
+    }
+  </div>
+  @if (filtering()) {
+    <p
+      class="mb-4 text-lg text-slate-700 dark:text-slate-200"
+      data-testid="filter-summary"
+      aria-live="polite"
+    >
+      {{ filterSummary() }}
+    </p>
+  }
+  @if (filtering()) {
+    <section data-testid="list-filtered">
+      @if (filtered().length) {
         <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          @for (w of section.words; track w.id; let i = $index) {
-            <li data-testid="word-entry" class="fx-fade-in" [style.--i]="i">
-              <button
-                type="button"
-                class="flex min-h-11 w-full select-none flex-col items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 p-3"
-                data-testid="word-button"
-                [class.fx-bounce]="bouncedId() === w.id"
-                [attr.aria-label]="w.english + ', open details'"
-                (click)="open(w)"
-                (appLongPress)="openMenu(w)"
-              >
-                @if (imageUrl(w); as url) {
-                  <img [src]="url" [alt]="w.english" class="word-image size-20 object-contain" (error)="onImageError(w)" />
-                } @else {
-                  <span class="flex size-20 items-center justify-center text-5xl leading-none" aria-hidden="true">{{ emoji(w) }}</span>
-                }
-                <span class="text-center text-lg">{{ w.english }}</span>
-                @if (section.labels?.[w.id]; as label) {
-                  <span class="rounded-full border border-slate-400 dark:border-slate-500 px-2 py-0.5 text-sm text-slate-700 dark:text-slate-200" data-testid="confidence-label">{{ label }}</span>
-                }
-              </button>
+          @for (w of filtered(); track w.id) {
+            <li data-testid="word-entry">
+              <ng-container
+                *ngTemplateOutlet="entry; context: { $implicit: w, label: filteredLabels()[w.id] }"
+              />
             </li>
           }
         </ul>
       } @else {
-        <p class="text-slate-600 dark:text-slate-300">{{ section.empty }}</p>
+        <p class="text-slate-600 dark:text-slate-300" data-testid="filter-empty">
+          No words match these filters. Tap All to see every list.
+        </p>
       }
     </section>
+  } @else {
+    @for (section of sections(); track section.id) {
+      <section class="mb-8" [attr.data-testid]="'list-' + section.id">
+        <h2 class="mb-3 text-2xl font-semibold">{{ section.title }}</h2>
+        @if (section.words.length) {
+          <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
+            @for (w of section.words; track w.id; let i = $index) {
+              <li data-testid="word-entry" class="fx-fade-in" [style.--i]="i">
+                <ng-container
+                  *ngTemplateOutlet="
+                    entry;
+                    context: { $implicit: w, label: section.labels?.[w.id] }
+                  "
+                />
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="text-slate-600 dark:text-slate-300">{{ section.empty }}</p>
+        }
+      </section>
+    }
   }
+  <ng-template #entry let-w let-label="label">
+    <button
+      type="button"
+      class="flex min-h-11 w-full select-none flex-col items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 p-3"
+      data-testid="word-button"
+      [class.fx-bounce]="bouncedId() === w.id"
+      [attr.aria-label]="w.english + ', open details'"
+      (click)="open(w)"
+      (appLongPress)="openMenu(w)"
+    >
+      @if (imageUrl(w); as url) {
+        <img
+          [src]="url"
+          [alt]="w.english"
+          class="word-image size-20 object-contain"
+          (error)="onImageError(w)"
+        />
+      } @else {
+        <span
+          class="flex size-20 items-center justify-center text-5xl leading-none"
+          aria-hidden="true"
+          >{{ emoji(w) }}</span
+        >
+      }
+      <span class="text-center text-lg">{{ w.english }}</span>
+      @if (label) {
+        <span
+          class="rounded-full border border-slate-400 dark:border-slate-500 px-2 py-0.5 text-sm text-slate-700 dark:text-slate-200"
+          data-testid="confidence-label"
+          >{{ label }}</span
+        >
+      }
+    </button>
+  </ng-template>
   @if (selected(); as w) {
     <div
       class="fixed inset-0 z-20 flex items-center justify-center bg-black/40 p-4"
@@ -49,23 +207,59 @@
       [attr.aria-label]="w.english"
       data-testid="detail"
     >
-      <div class="flex max-h-full w-full max-w-md flex-col items-center gap-3 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 p-6">
+      <div
+        class="flex max-h-full w-full max-w-md flex-col items-center gap-3 overflow-y-auto rounded-2xl bg-white dark:bg-slate-900 p-6"
+      >
         @if (imageUrl(w); as url) {
-          <img [src]="url" [alt]="w.english" class="word-image size-48 object-contain" (error)="onImageError(w)" />
+          <img
+            [src]="url"
+            [alt]="w.english"
+            class="word-image size-48 object-contain"
+            (error)="onImageError(w)"
+          />
         } @else {
-          <span class="flex size-48 items-center justify-center text-9xl leading-none" aria-hidden="true">{{ emoji(w) }}</span>
+          <span
+            class="flex size-48 items-center justify-center text-9xl leading-none"
+            aria-hidden="true"
+            >{{ emoji(w) }}</span
+          >
         }
         <p class="text-3xl font-semibold" data-testid="detail-english">{{ w.english }}</p>
         <!-- My Words is not a guessing game: pinyin always shows, characters never do. Learning settings do not apply. -->
         <p class="pinyin text-2xl text-slate-600 dark:text-slate-300">{{ w.pinyin }}</p>
-        <p class="text-slate-600 dark:text-slate-300" data-testid="detail-status">{{ selectedStatus() }}</p>
+        <p class="text-slate-600 dark:text-slate-300" data-testid="detail-status">
+          {{ selectedStatus() }}
+        </p>
         @if (menuOpen()) {
-          <p class="text-slate-600 dark:text-slate-300">What would you like to do with this word?</p>
+          <p class="text-slate-600 dark:text-slate-300">
+            What would you like to do with this word?
+          </p>
         }
         <div class="flex w-full flex-col gap-2">
-          <button type="button" class="min-h-11 rounded-lg border-2 border-slate-900 dark:border-slate-100 px-4 py-2 text-lg" data-testid="mark-known" (click)="markAs('known')">Mark as Known</button>
-          <button type="button" class="min-h-11 rounded-lg border-2 border-dashed border-slate-900 dark:border-slate-100 px-4 py-2 text-lg" data-testid="mark-unknown" (click)="markAs('unknown')">Mark as Unknown</button>
-          <button type="button" class="min-h-11 rounded-lg px-4 py-2 text-lg text-slate-600 dark:text-slate-300" data-testid="detail-close" (click)="close()">Close</button>
+          <button
+            type="button"
+            class="min-h-11 rounded-lg border-2 border-slate-900 dark:border-slate-100 px-4 py-2 text-lg"
+            data-testid="mark-known"
+            (click)="markAs('known')"
+          >
+            Mark as Known
+          </button>
+          <button
+            type="button"
+            class="min-h-11 rounded-lg border-2 border-dashed border-slate-900 dark:border-slate-100 px-4 py-2 text-lg"
+            data-testid="mark-unknown"
+            (click)="markAs('unknown')"
+          >
+            Mark as Unknown
+          </button>
+          <button
+            type="button"
+            class="min-h-11 rounded-lg px-4 py-2 text-lg text-slate-600 dark:text-slate-300"
+            data-testid="detail-close"
+            (click)="close()"
+          >
+            Close
+          </button>
         </div>
       </div>
     </div>

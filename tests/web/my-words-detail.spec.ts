@@ -88,3 +88,26 @@ describe('My Words detail view and manual override', () => {
     expect(q('[data-testid="detail"]')?.textContent).not.toContain('What would you like to do');
   });
 });
+
+describe('My Words filter row', () => {
+  it('filters the list, shows a plain-words summary, and All resets', () => {
+    const { fixture, q, el } = setup();
+    expect(q('[data-testid="filter-summary"]')).toBeNull();
+    (q('[data-testid="filter-not-seen"]') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(q('[data-testid="filter-summary"]')?.textContent).toContain('Not seen yet');
+    expect(q('[data-testid="list-filtered"]')).not.toBeNull();
+    expect(q('[data-testid="filter-not-seen"]')?.getAttribute('aria-pressed')).toBe('true');
+    expect(el.querySelectorAll('[data-testid="word-button"]').length).toBeGreaterThan(0);
+    (q('[data-testid="filter-all"]') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(q('[data-testid="filter-summary"]')).toBeNull();
+    expect(q('[data-testid="list-known"]')).not.toBeNull();
+  });
+  it('shows a friendly message when nothing matches', () => {
+    const { fixture, q } = setup();
+    (q('[data-testid="filter-known"]') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(q('[data-testid="filter-empty"]')).not.toBeNull();
+  });
+});

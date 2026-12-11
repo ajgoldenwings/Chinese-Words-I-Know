@@ -565,3 +565,9 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
   ]
 }
 ```
+
+- [x] 29. My Words filters
+  - A row of toggle chips under the title: All, the four Level labels, Known only, Not Known yet, Learn Next, Not seen yet, and one per category
+  - Filters combine; with any on, one full list replaces the three sections, with a plain-words summary ("Animals · Learning · 6 words") and a friendly empty state
+  - Chips are at least 44pt, scroll sideways, and show the on state with a ✓ and a thicker border
+  - _Requirements: 6_

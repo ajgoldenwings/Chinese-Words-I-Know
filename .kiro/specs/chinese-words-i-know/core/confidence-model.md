@@ -46,4 +46,6 @@ The parent can long-press a word in My Words to override its state.
 | **Almost There** | the word is not Known and its score is above `0`. There is no score threshold. The list shows at most the **top 10**: highest score first (closest to Known), with content order breaking ties |
 | **Learn Next** | see [Learn Next Algorithm](learn-next-algorithm.md) |
 
+**Filters.** When a My Words filter is on, the three fixed lists give way to one list of every word that matches all active filters, in content order. The top-10 and top-20 caps do not apply, except that the Learn Next filter matches the Learn Next list. A word with no saved state is New and not seen. Filters are not saved: they reset when My Words closes.
+
 Each word in the Almost There list shows its **confidence state label** from the table at the top, as a small outlined text badge under the English word. The label comes from the score band alone, so it can be any of the four: "New", "Learning", "Almost There", or "I Know This" (a word at `0.85` or above with fewer than 5 answers is not Known yet, so it stays in Almost There). Because the list has no threshold, a word can be in both Almost There and Learn Next. The label is text, not color, so it never relies on color alone. Known and Learn Next show no label.

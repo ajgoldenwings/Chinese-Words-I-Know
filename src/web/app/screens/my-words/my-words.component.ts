@@ -1,9 +1,23 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { applyManualOverride, confidenceLabel, isAlmostThere, isKnown } from '@shared/confidence';
+import {
+  applyManualOverride,
+  CONFIDENCE_LABELS,
+  confidenceLabel,
+  isAlmostThere,
+  isKnown,
+  type WordStateBand,
+} from '@shared/confidence';
 import { loadContent } from '@shared/content';
 import type { UserWordState, Word } from '@shared/entities';
-import { buildWordLists } from '@shared/lists';
+import {
+  buildWordLists,
+  describeFilters,
+  filterWords,
+  hasActiveFilters,
+  type WordFilters,
+} from '@shared/lists';
 import { activeWordStates, AppStore } from '@shared/store';
 import { ImageService } from '../../services/image.service';
 import { LongPressDirective } from './long-press.directive';
@@ -19,7 +33,7 @@ interface Section {
 
 @Component({
   selector: 'app-my-words',
-  imports: [RouterLink, LongPressDirective],
+  imports: [NgTemplateOutlet, RouterLink, LongPressDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './my-words.component.html',
 })
@@ -30,19 +44,88 @@ export class MyWordsComponent {
   private readonly emojiByCategory = new Map(this.content.categories.map((c) => [c.id, c.emoji]));
   private readonly failedImages = signal<ReadonlySet<string>>(new Set());
 
-  /** Recomputed whenever the store changes. Orphaned states are excluded. */
-  protected readonly sections = computed<Section[]>(() => {
+  protected readonly categories = this.content.categories;
+  protected readonly levels = (Object.keys(CONFIDENCE_LABELS) as WordStateBand[]).map((id) => ({
+    id,
+    label: CONFIDENCE_LABELS[id],
+  }));
+  /** The active filters. With none active the three fixed sections show; otherwise one filtered list. */
+  protected readonly filters = signal<WordFilters>({});
+  protected readonly filtering = computed(() => hasActiveFilters(this.filters()));
+  /** Orphaned states are excluded. */
+  private readonly states = computed(() => {
     const states: Record<string, UserWordState> = {};
     for (const s of activeWordStates(this.store.wordStates(), this.content)) states[s.wordId] = s;
-    const lists = buildWordLists(this.content.words, states);
-    const labels = Object.fromEntries(lists.almostThere.map((w) => [w.id, confidenceLabel(states[w.id])]));
+    return states;
+  });
+  private readonly lists = computed(() => buildWordLists(this.content.words, this.states()));
+  protected readonly filtered = computed<Word[]>(() =>
+    filterWords(
+      this.content.words,
+      this.states(),
+      this.filters(),
+      new Set(this.lists().learnNext.map((w) => w.id)),
+    ),
+  );
+  protected readonly filterSummary = computed(() =>
+    describeFilters(
+      this.filters(),
+      this.filtered().length,
+      (id) => this.content.categories.find((c) => c.id === id)?.name ?? id,
+    ),
+  );
+  /** Confidence label per filtered word, so a Level or Learned filter result is readable. */
+  protected readonly filteredLabels = computed<Readonly<Record<string, string>>>(() => {
+    const states = this.states();
+    return Object.fromEntries(
+      this.filtered().map((w) => [
+        w.id,
+        states[w.id] ? confidenceLabel(states[w.id]) : CONFIDENCE_LABELS.new,
+      ]),
+    );
+  });
+  /** Recomputed whenever the store changes. */
+  protected readonly sections = computed<Section[]>(() => {
+    const states = this.states();
+    const lists = this.lists();
+    const labels = Object.fromEntries(
+      lists.almostThere.map((w) => [w.id, confidenceLabel(states[w.id])]),
+    );
     return [
-      { id: 'known', title: 'Known', empty: 'No words here yet. Keep practicing together.', words: lists.known },
-      { id: 'almost-there', title: 'Almost There', empty: 'No words here yet.', words: lists.almostThere, labels },
-      { id: 'learn-next', title: 'Learn Next', empty: 'No more words to suggest right now.', words: lists.learnNext },
+      {
+        id: 'known',
+        title: 'Known',
+        empty: 'No words here yet. Keep practicing together.',
+        words: lists.known,
+      },
+      {
+        id: 'almost-there',
+        title: 'Almost There',
+        empty: 'No words here yet.',
+        words: lists.almostThere,
+        labels,
+      },
+      {
+        id: 'learn-next',
+        title: 'Learn Next',
+        empty: 'No more words to suggest right now.',
+        words: lists.learnNext,
+      },
     ];
   });
 
+  /** Turns a filter on, or off when it is already on. */
+  protected toggle<K extends keyof WordFilters>(key: K, value: NonNullable<WordFilters[K]>): void {
+    this.filters.update((f) => {
+      const next = { ...f };
+      if (f[key] === value) delete next[key];
+      else next[key] = value;
+      return next;
+    });
+  }
+  protected clearFilters(): void {
+    this.filters.set({});
+  }
   /** The word whose detail view is open, and whether its override menu is showing. */
   protected readonly selected = signal<Word | null>(null);
   protected readonly menuOpen = signal(false);
