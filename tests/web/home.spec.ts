@@ -45,8 +45,6 @@ function setup(custom?: TestContent) {
   // The content is read lazily, so swapping it before the first render is enough.
   if (custom) {
     (fixture.componentInstance as unknown as { content: TestContent }).content = custom;
-    (fixture.componentInstance as unknown as { categories: Category[] }).categories =
-      custom.categories;
   }
   const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const store = TestBed.inject(AppStore);
@@ -63,10 +61,11 @@ function learn(store: InstanceType<typeof AppStore>, id: string, score = 0.4, se
 }
 
 describe('HomeComponent', () => {
-  it('renders Start Now, category buttons, My Words and the settings gear', () => {
+  it('renders Start Now, Categories, My Words and the settings gear', () => {
     const { el } = setup();
     expect(el.querySelector('[data-testid="start-now"]')?.textContent).toContain('Start Now');
-    expect(el.querySelectorAll('[data-testid="category"]').length).toBeGreaterThan(0);
+    expect(el.querySelector('[data-testid="categories"]')?.getAttribute('href')).toBe('/categories');
+    expect(el.querySelector('[data-testid="category"]')).toBeNull();
     expect(el.querySelector('[data-testid="my-words"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="settings"]')).not.toBeNull();
     expect(el.querySelector('[role="tablist"], [role="menubar"]')).toBeNull();

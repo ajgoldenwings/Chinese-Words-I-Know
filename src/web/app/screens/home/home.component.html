@@ -19,16 +19,13 @@
   </button>
 
   <nav class="flex w-full max-w-md flex-col gap-3" aria-label="Activities">
-    @for (c of categories; track c.id) {
-      <a
-        [routerLink]="['/session/flashcard', c.id]"
-        class="flex min-h-11 items-center gap-3 rounded-2xl bg-white dark:bg-slate-900 px-5 py-3 text-lg text-slate-700 dark:text-slate-200 shadow-sm"
-        data-testid="category"
-      >
-        <span aria-hidden="true">{{ c.emoji }}</span>
-        <span>{{ c.name }}</span>
-      </a>
-    }
+    <a
+      routerLink="/categories"
+      class="flex min-h-11 items-center rounded-2xl bg-white dark:bg-slate-900 px-5 py-3 text-lg text-slate-700 dark:text-slate-200 shadow-sm"
+      data-testid="categories"
+    >
+      Categories
+    </a>
     @if (showListen()) {
       <a
         routerLink="/session/listen"

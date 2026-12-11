@@ -18,11 +18,11 @@ The smaller buttons below Start Now are:
 
 | Button | What it does |
 |---|---|
-| **One per category** | Starts a flashcard session for that category |
+| **Categories** | Opens the Categories screen at `/categories`: a list with one button per category (emoji and name) and the faint back button. Tapping a category starts its flashcards |
 | **Listen & Tap** | Starts a listen + tap session. Shown only once at least one category has 4 or more words with an image, because the mode needs distinct images to tap. Target words come from a qualifying category, in random order (see [Session order](#session-order)). The three distractors come from the same category as the target |
 | **My Words** | Opens the My Words screen |
 
-When the buttons do not fit on one screen, the home screen scrolls vertically. Start Now stays at the top. There is no pagination and no menu.
+When the buttons do not fit on one screen, the home screen scrolls vertically. Start Now stays at the top. There is no pagination and no menu. The Categories screen scrolls the same way as the category count grows.
 
 ## Returning user
 

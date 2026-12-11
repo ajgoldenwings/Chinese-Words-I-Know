@@ -21,7 +21,6 @@ export class HomeComponent {
   /** Set to true when the gear is tapped. The settings panel (task 12) reacts to it. */
   readonly settingsOpen = signal(false);
 
-  protected readonly categories = this.content.categories;
 
   protected readonly showListen = computed(() => {
     const counts = new Map<string, number>();

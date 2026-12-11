@@ -134,7 +134,7 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
   - Demo: the app loads to a calm home screen; a child can tap Start Now without guidance
   - [x] 8.1 Build the home layout
     - A large **Start Now** button in the center
-    - Below it, smaller buttons: one per category (flashcards), **Listen & Tap** (shown only when a category has at least 4 words with an image), and **My Words**
+    - Below it, smaller buttons: **Categories** (opens the category list, see task 25), **Listen & Tap** (shown only when a category has at least 4 words with an image), and **My Words**
     - A faint gear icon opens the settings panel
     - No navigation bar, tab bar, or visible menu
     - The screen scrolls vertically when the buttons do not fit
@@ -452,6 +452,15 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
   - [x] 24.4 Write tests
     - A pass has every word once; passes differ; no back-to-back repeat at a pass boundary; the first card and first target differ between sessions; confidence does not decide the order; every word comes up as a target
     - _Requirements: 2, 5_
+- [x] 25. Categories button on the Home Screen
+  - Replace the per-category buttons on the home screen with one **Categories** button that opens `/categories`. See [First-Run Experience](ux/first-run.md#activity-buttons)
+  - Demo: the home screen shows Start Now, Categories, Listen & Tap and My Words; Categories lists every category and a tap starts its flashcards
+  - [x] 25.1 Build the Categories screen and route
+    - One button per category (emoji and name), the faint back button, vertical scroll, tap targets of at least 44×44pt
+    - _Requirements: 4, 9, 10_
+  - [x] 25.2 Update the home screen and tests
+    - Home shows one Categories button; the category list test moves to the Categories screen
+    - _Requirements: 9, 10_
 ## Notes
 
 - The design has no Correctness Properties section, so this plan uses unit and integration tests only and no property-based tests
@@ -491,7 +500,9 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
     { "id": 25, "tasks": ["22.3", "23.1"] },
     { "id": 26, "tasks": ["23.2", "23.3", "23.4", "23.5"] },
     { "id": 27, "tasks": ["23.6", "24.1", "24.2", "24.3"] },
-    { "id": 28, "tasks": ["24.4"] }
+    { "id": 28, "tasks": ["24.4"] },
+    { "id": 29, "tasks": ["25.1"] },
+    { "id": 30, "tasks": ["25.2"] }
   ]
 }
 ```

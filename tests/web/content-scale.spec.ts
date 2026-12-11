@@ -3,16 +3,16 @@ import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { loadContent } from '@shared/content';
 import { AppStore, APP_STORAGE, MemoryStorage, migrateContent } from '@shared/store';
-import { HomeComponent } from '../../src/web/app/screens/home/home.component';
+import { CategoriesComponent } from '../../src/web/app/screens/categories/categories.component';
 
 /** Validates: Requirements 4, 12 */
-describe('real content: home screen', () => {
+describe('real content: categories screen', () => {
   it('renders a button for every category in a vertically scrollable container', () => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [provideRouter([]), { provide: APP_STORAGE, useValue: new MemoryStorage() }],
     });
-    const fixture = TestBed.createComponent(HomeComponent);
+    const fixture = TestBed.createComponent(CategoriesComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     const { categories } = loadContent();
