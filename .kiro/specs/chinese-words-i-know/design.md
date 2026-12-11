@@ -25,7 +25,7 @@ Detailed specs live in the folders below. This document holds the core entities,
 | [Accessibility](ux/accessibility.md) | Touch targets, contrast, font sizes, motion |
 | [Progressive Disclosure](ux/progressive-disclosure.md) | `UserSettings` flags and settings panel behavior |
 | [First-Run Experience](ux/first-run.md) | Home screen, Start Now, returning-user behavior |
-| [Home Screen: Bento Grid](ux/home-bento.md) | Responsive bento layout, category tiles, subcategory sub menu |
+| [Home Screen: Bento Grid](ux/home-bento.md) | Playful masthead with logo and title, responsive bento layout, category tiles, subcategory sub menu |
 | [Error Handling](ux/error-handling.md) | Error categories and how each is shown |
 
 ### Content

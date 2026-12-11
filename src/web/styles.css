@@ -105,3 +105,37 @@
 .fx-burst[data-variant='1'] .fx-particle::before { content: '★'; }
 .fx-burst[data-variant='2'] .fx-particle::before { content: '♥'; }
 .fx-burst[data-variant='1'] .fx-particle, .fx-burst[data-variant='2'] .fx-particle { font-size: 1.25rem; --d: 110px; }
+
+/*
+ * Home masthead (ux/home-bento.md). Decoration only. Motion runs in `full` effects only,
+ * so `reduced` and `off` get a still sticker and still letters.
+ */
+.masthead-burst {
+  border-radius: 9999px;
+  background: repeating-conic-gradient(from 0deg, #fde047 0 10deg, #fb923c 10deg 20deg, #f472b6 20deg 30deg, #22d3ee 30deg 40deg);
+  -webkit-mask: radial-gradient(circle, #000 55%, transparent 71%);
+  mask: radial-gradient(circle, #000 55%, transparent 71%);
+}
+.masthead-logo { transform: rotate(-8deg); }
+.masthead-spark { position: absolute; pointer-events: none; }
+.title-line { gap: 0.02em; font-family: 'Arial Rounded MT Bold', 'Chalkboard SE', 'Comic Sans MS', ui-rounded, system-ui, sans-serif; font-weight: 900; }
+.title-letter {
+  display: inline-block;
+  color: var(--c);
+  -webkit-text-stroke: 0.14em #1e293b;
+  paint-order: stroke fill;
+  text-shadow: 0 0.06em 0 #1e293b, 0 0.1em 0.12em rgb(0 0 0 / 0.25);
+  transform: translateY(calc(sin(var(--i) * 1rad) * 0.06em)) rotate(calc(sin(var(--i) * 2.3rad) * 5deg));
+}
+[data-effects='full'] .masthead-burst { animation: masthead-spin 24s linear infinite; }
+[data-effects='full'] .masthead-logo { animation: masthead-wobble 3s ease-in-out infinite; }
+[data-effects='full'] .masthead-logo:hover { animation-duration: 0.6s; }
+[data-effects='full'] .masthead-spark { animation: masthead-float 3.2s ease-in-out var(--d, 0s) infinite; }
+[data-effects='full'] .title-letter { animation: masthead-hop 2.4s ease-in-out infinite; animation-delay: calc(var(--i) * 90ms); }
+@keyframes masthead-spin { to { transform: rotate(360deg); } }
+@keyframes masthead-wobble { 0%, 100% { transform: rotate(-8deg) scale(1); } 50% { transform: rotate(6deg) scale(1.06); } }
+@keyframes masthead-float { 50% { transform: translateY(-10px) rotate(12deg); } }
+@keyframes masthead-hop {
+  0%, 60%, 100% { transform: translateY(calc(sin(var(--i) * 1rad) * 0.06em)) rotate(calc(sin(var(--i) * 2.3rad) * 5deg)); }
+  30% { transform: translateY(-0.14em) rotate(calc(sin(var(--i) * 2.3rad) * -8deg)) scale(1.08); }
+}

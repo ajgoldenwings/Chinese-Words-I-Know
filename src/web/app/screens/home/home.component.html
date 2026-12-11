@@ -1,4 +1,4 @@
-<main class="relative flex min-h-dvh flex-col items-center overflow-y-auto bg-amber-50 dark:bg-slate-950 px-3 py-16 sm:px-6">
+<main class="relative flex min-h-dvh flex-col items-center overflow-y-auto bg-amber-50 dark:bg-slate-950 px-3 pb-16 pt-14 sm:px-6">
   <button
     type="button"
     class="absolute right-1 top-1 flex size-11 items-center justify-center rounded-full text-2xl opacity-30 hover:opacity-60 focus-visible:opacity-80"
@@ -9,9 +9,40 @@
     ⚙
   </button>
 
+  <!-- Masthead: a playful sticker, not a nav bar. Decoration only; the h1 carries the name. -->
+  <header class="masthead relative mt-2 flex w-full max-w-3xl flex-col items-center" data-testid="masthead">
+    <span class="masthead-spark left-[8%] top-[6%] text-4xl" style="--d: 0s" aria-hidden="true">✨</span>
+    <span class="masthead-spark right-[10%] top-[18%] text-3xl" style="--d: 0.7s" aria-hidden="true">⭐</span>
+    <span class="masthead-spark left-[14%] top-[58%] text-3xl" style="--d: 1.3s" aria-hidden="true">🎈</span>
+    <span class="masthead-spark right-[12%] top-[62%] text-4xl" style="--d: 0.4s" aria-hidden="true">🌈</span>
+    <div class="masthead-stage relative grid size-40 place-items-center sm:size-52">
+      <div class="masthead-burst absolute inset-0" aria-hidden="true"></div>
+      <div class="masthead-ring absolute inset-3 rounded-full bg-white/80 dark:bg-slate-900/80" aria-hidden="true"></div>
+      @if (logoFailed()) {
+        <span class="masthead-logo relative text-8xl" aria-hidden="true">🧶</span>
+      } @else {
+        <img
+          src="assets/images/logo/logo.png"
+          alt=""
+          class="word-image masthead-logo fx-spring relative size-36 object-contain drop-shadow-lg sm:size-48"
+          data-testid="logo"
+          (error)="logoFailed.set(true)"
+        />
+      }
+    </div>
+    <h1 class="mt-1 flex flex-col items-center leading-none" aria-label="Chinese Words I Know" data-testid="title">
+      @for (line of titleLines; track line.text) {
+        <span class="title-line flex" [class]="line.cls" aria-hidden="true">
+          @for (ch of line.letters; track $index) {
+            <span class="title-letter" [style.--i]="ch.i" [style.--c]="ch.color">{{ ch.char }}</span>
+          }
+        </span>
+      }
+    </h1>
+  </header>
   <!-- Bento grid: 2 / 4 / 6 / 8 columns by width. Pure CSS, so it reflows live when the window is resized. -->
   <div
-    class="mt-6 grid w-full max-w-[96rem] grid-flow-dense auto-rows-[minmax(7rem,auto)] grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 lg:gap-4 2xl:grid-cols-8"
+    class="mt-4 grid w-full max-w-[96rem] grid-flow-dense auto-rows-[minmax(7rem,auto)] grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 lg:gap-4 2xl:grid-cols-8"
     data-testid="bento-grid"
   >
     <button

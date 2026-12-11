@@ -79,6 +79,14 @@ describe('HomeComponent', () => {
     expect(el.querySelector('[role="tablist"], [role="menubar"]')).toBeNull();
   });
 
+  it('shows a masthead with the logo and the title, outside the grid, with no nav role', () => {
+    const { el } = setup();
+    const mast = el.querySelector('[data-testid="masthead"]') as HTMLElement;
+    expect(mast.querySelector('h1')?.getAttribute('aria-label')).toBe('Chinese Words I Know');
+    expect(mast.querySelector('[data-testid="logo"]')?.getAttribute('src')).toBe('assets/images/logo/logo.png');
+    expect(el.querySelector('[data-testid="bento-grid"]')?.contains(mast)).toBe(false);
+    expect(el.querySelector('nav, [role="navigation"]')).toBeNull();
+  });
   describe('bento grid', () => {
     it('lists Start Now first, then Categories, which holds every category as a tile', () => {
       const { el, openCategories } = setup(content(0));

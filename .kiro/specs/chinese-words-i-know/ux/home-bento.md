@@ -14,7 +14,7 @@ The home screen is a **bento grid**: one large Start Now tile and a set of small
 | **Listen & Tap** | Wide tile. Shown only under the existing rule (a category with 4 or more words with an image) | Opens `/session/listen` |
 | **My Words** | Wide tile | Opens `/my-words` |
 
-The faint settings gear stays in the top corner, outside the grid. There is no navigation bar, tab bar, or menu. Category tiles are grouped behind the single Categories tile, so the home screen stays short however many categories there are.
+A playful [masthead](#masthead) with the logo and the app name sits above the grid. The faint settings gear stays in the top corner, outside the grid and outside the masthead. There is no navigation bar, tab bar, or menu: the masthead is a sticker, not a header bar. Category tiles are grouped behind the single Categories tile, so the home screen stays short however many categories there are.
 
 ## Responsive layout
 
@@ -32,6 +32,14 @@ The grid is a CSS grid with a column count that changes at Tailwind's breakpoint
 - Resizing the window (or rotating a device) changes the layout live with no reload. Nothing is measured in JavaScript: the layout is pure CSS
 - The page scrolls vertically when the grid is taller than the screen, as before. Start Now stays first
 - Category tiles are tinted from a fixed palette of six soft colors, repeated by position in content order. Every tint has a `dark:` partner. The tint is decoration only: the emoji and the name identify a tile
+
+## Masthead
+A decorative block above the grid, centered, `max-w-3xl`. It is not a navigation bar: it has no links, no buttons and no `nav` or `role="navigation"`, and the settings gear is not part of it.
+- **Logo:** `assets/images/logo/logo.png` (relative path) at 9rem, 12rem from `sm`, tilted -8°, with the `word-image` class (dark-mode outline). It sits on a rainbow sunburst (a conic gradient, masked to a circle) inside a soft white disc (`dark:` partner included). Four floating emojis (✨ ⭐ 🎈 🌈) sit around it. If the image fails to load, the logo becomes 🧶. It never throws and never leaves a gap
+- **Title:** an `h1` with `aria-label="Chinese Words I Know"`. The visible letters are `aria-hidden` and set on three lines, "Chinese", "Words" and "I Know!", at different sizes (`text-5xl`/`7xl`, `6xl`/`8xl`) and tilts. The English title only: no characters or pinyin, because those are off by default
+- **Letters:** each letter takes a color from a fixed rainbow of seven, by position, with a dark outline (`-webkit-text-stroke`, `paint-order: stroke fill`) so it reads on light and dark backgrounds. The wavy baseline and small rotation per letter come from `--i`, set per letter
+- **Motion** (`full` effects only, so `reduced` and `off` show it still): sunburst spins over 24s, logo wobbles over 3s (0.6s on hover, squishes when pressed), sparkles float, and letters hop one after another every 2.4s. Motion is decoration: it never moves a tap target and nothing waits on it
+- **Layout:** it takes the space of the page's top padding, and the grid follows with a `1rem` gap. The page still scrolls as one
 
 ## Categories tile: the expanding group
 The Categories tile uses the same unfold-in-place pattern as the sub menu below, one level up.
@@ -90,6 +98,8 @@ Category
 
 ## Tests
 
+- Renders a masthead outside the grid: an `h1` named "Chinese Words I Know", the logo with the relative `assets/images/logo/logo.png` source, and no `nav` or `role="navigation"`
+- Every `<img>` in a template, the logo included, has the `word-image` class
 - Renders the grid with Start Now first, then Categories. No category tile shows until Categories is open, and then every category is a tile in it. No tab or menu role
 - Categories reports `aria-expanded`, closes when pressed again and on `Escape`; `Escape` in a sub menu closes only the sub menu
 - A category without subcategories navigates to its flashcards when pressed

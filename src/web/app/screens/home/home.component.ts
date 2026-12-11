@@ -18,6 +18,26 @@ export class HomeComponent {
   private readonly router = inject(Router);
 
   protected readonly content: Content = loadContent();
+  /** True when logo.png fails to load; the masthead then shows an emoji instead. */
+  protected readonly logoFailed = signal(false);
+
+  /** The title as lines of letters. Each letter gets a color and a stagger index. Decoration only. */
+  protected readonly titleLines = (() => {
+    const colors = ['#f43f5e', '#fb923c', '#facc15', '#4ade80', '#22d3ee', '#a78bfa', '#f472b6'];
+    let i = 0;
+    return [
+      { text: 'Chinese', cls: 'text-5xl sm:text-7xl -rotate-3' },
+      { text: 'Words', cls: 'text-6xl sm:text-8xl rotate-2' },
+      { text: 'I Know!', cls: 'text-5xl sm:text-7xl -rotate-1' },
+    ].map((l) => ({
+      ...l,
+      letters: [...l.text].map((char) => {
+        const n = i++;
+        return { char: char === ' ' ? '\u00a0' : char, i: n, color: colors[n % colors.length] };
+      }),
+    }));
+  })();
+
   /** Set to true when the gear is tapped. The settings panel (task 12) reacts to it. */
   readonly settingsOpen = signal(false);
 
