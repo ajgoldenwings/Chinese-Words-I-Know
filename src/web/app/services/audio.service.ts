@@ -1,4 +1,4 @@
-import { Injectable, InjectionToken, inject } from '@angular/core';
+import { Injectable, InjectionToken, inject, signal } from '@angular/core';
 import { environment } from '../../environments/environment';
 
 export type AudioSpeed = 'natural' | 'slow';
@@ -57,6 +57,8 @@ export class AudioService {
   private readonly createElement = inject(AUDIO_ELEMENT_FACTORY);
   private element: HTMLAudioElement | null = null;
   private unlocked = false;
+  /** True while a word recording plays. Screens use it only for decoration, such as a pulsing Repeat button. */
+  readonly playing = signal(false);
   /** Path of the recording loaded in the element, or null for none or the unlock silence. */
   private loadedPath: string | null = null;
   constructor() {
@@ -103,12 +105,14 @@ export class AudioService {
       }
       this.unlocked = true;
       await element.play();
+      this.playing.set(true);
     } catch {
       // Missing file or blocked playback is expected. The UI shows the English word instead.
     }
   }
   /** Stops the sound that is playing, if any. */
   stop(): void {
+    this.playing.set(false);
     try {
       this.element?.pause();
     } catch {
@@ -116,7 +120,11 @@ export class AudioService {
     }
   }
   private getElement(src: string): HTMLAudioElement {
-    this.element ??= this.createElement(src);
+    if (!this.element) {
+      this.element = this.createElement(src);
+      const done = () => this.playing.set(false);
+      for (const type of ['ended', 'pause', 'error']) this.element.addEventListener?.(type, done);
+    }
     return this.element;
   }
 }

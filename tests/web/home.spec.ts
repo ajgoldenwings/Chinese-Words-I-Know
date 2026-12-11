@@ -52,10 +52,15 @@ function setup(custom?: TestContent) {
   const store = TestBed.inject(AppStore);
   fixture.detectChanges();
   const el = fixture.nativeElement as HTMLElement;
+  /** Unfold the Categories tile so the category tiles render. */
+  const openCategories = () => {
+    (el.querySelector('[data-testid="categories-toggle"]') as HTMLElement).click();
+    fixture.detectChanges();
+  };
   const click = (testId: string) => {
     (el.querySelector(`[data-testid="${testId}"]`) as HTMLElement).click();
   };
-  return { fixture, el, navigate, store, click };
+  return { fixture, el, navigate, store, click, openCategories };
 }
 
 function learn(store: InstanceType<typeof AppStore>, id: string, score = 0.4, seen = 6) {
@@ -63,8 +68,10 @@ function learn(store: InstanceType<typeof AppStore>, id: string, score = 0.4, se
 }
 
 describe('HomeComponent', () => {
-  it('renders Start Now, category tiles, My Words and the settings gear', () => {
-    const { el } = setup();
+  it('renders Start Now, Categories, My Words and the settings gear', () => {
+    const { el, openCategories } = setup();
+    expect(el.querySelector('[data-testid="category"]')).toBeNull();
+    openCategories();
     expect(el.querySelector('[data-testid="start-now"]')?.textContent).toContain('Start Now');
     expect(el.querySelector('[data-testid="category"]')).not.toBeNull();
     expect(el.querySelector('[data-testid="my-words"]')).not.toBeNull();
@@ -73,10 +80,13 @@ describe('HomeComponent', () => {
   });
 
   describe('bento grid', () => {
-    it('lists Start Now first and every category as a tile', () => {
-      const { el } = setup(content(0));
+    it('lists Start Now first, then Categories, which holds every category as a tile', () => {
+      const { el, openCategories } = setup(content(0));
+      expect(el.querySelectorAll('[data-testid="category"]').length).toBe(0);
+      openCategories();
       const grid = el.querySelector('[data-testid="bento-grid"]') as HTMLElement;
       expect(grid.firstElementChild?.getAttribute('data-testid')).toBe('start-now');
+      expect(grid.children[1].querySelector('[data-testid="categories-toggle"]')).not.toBeNull();
       expect(el.querySelectorAll('[data-testid="category"]').length).toBe(3);
     });
 
@@ -88,8 +98,30 @@ describe('HomeComponent', () => {
       }
     });
 
+    it('Categories toggles open and closed, reports aria-expanded, and Escape closes it', () => {
+      const { fixture, el, openCategories } = setup(content(0));
+      const toggle = el.querySelector('[data-testid="categories-toggle"]') as HTMLElement;
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      document.body.appendChild(el);
+      openCategories();
+      expect(toggle.getAttribute('aria-expanded')).toBe('true');
+      expect(el.querySelector('#categories-panel')?.getAttribute('role')).toBe('group');
+      (el.querySelector('[data-testid="category"]') as HTMLElement).dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+      );
+      fixture.detectChanges();
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(el.querySelectorAll('[data-testid="category"]').length).toBe(0);
+      expect(document.activeElement).toBe(toggle);
+      openCategories();
+      toggle.click();
+      fixture.detectChanges();
+      expect(el.querySelectorAll('[data-testid="category"]').length).toBe(0);
+      el.remove();
+    });
     it('a category without subcategories links straight to its flashcards', () => {
-      const { el } = setup(content(0));
+      const { el, openCategories } = setup(content(0));
+      openCategories();
       const link = el.querySelector('[data-testid="category"]') as HTMLAnchorElement;
       expect(link.getAttribute('href')).toBe('/session/flashcard/colors');
     });
@@ -109,7 +141,8 @@ describe('HomeComponent', () => {
       Array.from(el.querySelectorAll<HTMLElement>('[data-testid="category-toggle"]'));
 
     it('starts closed, unfolds All plus each subcategory, and closes when pressed again', () => {
-      const { fixture, el } = setup(withSubs());
+      const { fixture, el, openCategories } = setup(withSubs());
+      openCategories();
       const [animals] = toggles(el);
       expect(animals.getAttribute('aria-expanded')).toBe('false');
       expect(el.querySelectorAll('[data-testid="subcategory"]').length).toBe(0);
@@ -129,7 +162,8 @@ describe('HomeComponent', () => {
     });
 
     it('only one tile is open at a time', () => {
-      const { fixture, el } = setup(withSubs());
+      const { fixture, el, openCategories } = setup(withSubs());
+      openCategories();
       const [animals, food] = toggles(el);
       animals.click();
       fixture.detectChanges();
@@ -141,7 +175,8 @@ describe('HomeComponent', () => {
     });
 
     it('Escape closes it and returns focus to the tile', () => {
-      const { fixture, el } = setup(withSubs());
+      const { fixture, el, openCategories } = setup(withSubs());
+      openCategories();
       const [animals] = toggles(el);
       document.body.appendChild(el);
       animals.click();
@@ -152,6 +187,8 @@ describe('HomeComponent', () => {
       fixture.detectChanges();
       expect(animals.getAttribute('aria-expanded')).toBe('false');
       expect(document.activeElement).toBe(animals);
+      // The Categories tile stays open: Escape closes only the innermost menu.
+      expect(el.querySelector('#categories-panel')).not.toBeNull();
       el.remove();
     });
   });
@@ -197,7 +234,8 @@ describe('HomeComponent', () => {
 
   describe('tap targets', () => {
     it('every interactive element declares at least 44px (11 rem units) of height', () => {
-      const { el } = setup(content(4));
+      const { el, openCategories } = setup(content(4));
+      openCategories();
       const targets = el.querySelectorAll<HTMLElement>('button, a');
       expect(targets.length).toBeGreaterThan(4);
       for (const t of Array.from(targets)) {

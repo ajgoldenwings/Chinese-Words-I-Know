@@ -16,6 +16,10 @@ export interface UserSettings {
   listenShowCharacters: boolean;
   /** Listen + Tap: shows a button that plays the word again. The word always plays on its own. */
   listenRepeatButton: boolean;
+  /** Display: turns on playful motion (pop-ins, bursts, slides). Off removes all of it except right and wrong feedback. */
+  effectsEnabled: boolean;
+  /** Display: with effects on, keeps only gentle fades and no movement. */
+  effectsReduced: boolean;
   /** Enables Cognito sign-in and DynamoDB sync. Set by signing in, cleared by logging out. */
   cloudSyncEnabled: boolean;
 }
@@ -27,6 +31,8 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   listenShowPinyin: false,
   listenShowCharacters: false,
   listenRepeatButton: true,
+  effectsEnabled: true,
+  effectsReduced: false,
   cloudSyncEnabled: false,
 };
 

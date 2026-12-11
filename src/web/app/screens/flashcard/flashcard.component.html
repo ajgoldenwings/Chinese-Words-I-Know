@@ -7,10 +7,12 @@
   >
 
   @if (word(); as w) {
+    @for (card of cards(); track card.id) {
     <button
       type="button"
-      class="flex min-h-0 flex-1 touch-manipulation flex-col items-center justify-center gap-4 p-4"
+      class="fx-spring flex min-h-0 flex-1 touch-manipulation flex-col items-center justify-center gap-4 p-4"
       [attr.aria-label]="(audioOn() ? 'Tap to hear ' : 'Tap to reveal ') + w.english"
+      [class]="enterClass()"
       (click)="onCardPress()"
     >
       @if (imageUrl(); as url) {
@@ -30,6 +32,10 @@
         }
       }
     </button>
+    }
+    @for (b of bursts(); track b.n) {
+      <app-burst [variant]="b.variant" />
+    }
 
     @if (revealed()) {
       <div class="flex justify-center gap-8 p-6">

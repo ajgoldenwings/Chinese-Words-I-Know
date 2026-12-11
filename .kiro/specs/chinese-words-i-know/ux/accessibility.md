@@ -43,7 +43,13 @@ The app follows the device's theme. There is no toggle in the app, and the theme
 - Animations should be calm and brief (≤ 300ms for transitions)
 - Home screen sub-tiles fade in over 150ms, and appear at once under `prefers-reduced-motion: reduce`
 - No flashing or strobing effects
-- Future: respect the device `prefers-reduced-motion` media query to disable animations for users with vestibular disorders
+- The device's `prefers-reduced-motion` setting lowers Fun Effects to Reduced; it never raises Off
+### Effects layer
+- `EffectsService` turns the two flags `effectsEnabled` and `effectsReduced` plus `prefers-reduced-motion` into a mode, `full`, `reduced` or `off`, and writes it as `data-effects` on `<html>`. Effects are CSS classes (`fx-pop-in`, `fx-slide-in`, `fx-bounce`, `fx-pulse`, and the `<app-burst>` component) in `styles.css`, gated on that attribute. A screen opts in with a class and never checks the mode
+- Full: pop-ins, slides, bounces and bursts. Reduced: a 150ms fade and nothing else. Off: nothing
+- Where: Home tiles pop in one after another and Start Now breathes; the next flashcard slides in (wobbles after ✗) and ✓ bursts; Listen + Tap pictures pop in, the correct one bursts, and Repeat pulses while the word plays; My Words lists fade in and a word bounces when marked Known; settings pages slide sideways
+- Celebrations rotate between dots, stars and hearts, never the same one twice in a row, and last about 600ms
+- Effects never move tap targets, hide the word or picture, change scores, delay what the child does next, or make sound. Nothing advances because of an animation. Right and wrong feedback (✓ and ✗ press, tile shake and pop, marks and dashed borders) is outside this layer and stays in every mode
 
 ## Screen readers
 - Every word image has alt text equal to the word's English label (plus the pinyin when pinyin is shown)

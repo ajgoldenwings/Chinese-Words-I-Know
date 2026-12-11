@@ -38,3 +38,70 @@
     transform: scale(0.96);
   }
 }
+
+/*
+ * Effects layer (ux/accessibility.md, Motion). EffectsService sets `data-effects` on <html> to
+ * `full`, `reduced` or `off`. Screens opt in with an `fx-` class and never check the mode.
+ *   full:    pop-ins, slides, bounces, bursts
+ *   reduced: short fades only, no movement
+ *   off:     nothing
+ * Effects never move tap targets, hide the word or picture, or delay what the child does next.
+ * Right and wrong feedback is not here: it stays on in every mode.
+ */
+@keyframes fx-fade { from { opacity: 0; } }
+@keyframes fx-pop { from { opacity: 0; transform: scale(0.85); } 70% { transform: scale(1.04); } }
+@keyframes fx-slide-in { from { opacity: 0; transform: translateX(32px); } }
+@keyframes fx-slide-back { from { opacity: 0; transform: translateX(-32px); } }
+@keyframes fx-wobble { from { opacity: 0; } 30% { transform: rotate(-2deg); } 60% { transform: rotate(2deg); } }
+@keyframes fx-bounce { 30% { transform: translateY(-14px) scale(1.06); } 60% { transform: translateY(0); } 80% { transform: translateY(-4px); } }
+@keyframes fx-breathe { 50% { transform: scale(1.02); } }
+@keyframes fx-pulse { 50% { transform: scale(1.06); } }
+@keyframes fx-burst-out {
+  from { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(0.6); }
+  to { opacity: 0; transform: rotate(var(--a)) translateY(calc(-1 * var(--d, 90px))) scale(1.1); }
+}
+
+/* Reduced: every entrance becomes a short fade. */
+[data-effects='reduced'] :is(.fx-pop-in, .fx-slide-in, .fx-slide-back, .fx-wobble-in, .fx-fade-in) {
+  animation: fx-fade 150ms ease-out backwards;
+  animation-delay: calc(min(var(--i, 0), 8) * 20ms);
+}
+/* Full. A short stagger (--i, capped) makes siblings arrive one after another. */
+[data-effects='full'] .fx-pop-in { animation: fx-pop 280ms ease-out backwards; animation-delay: calc(min(var(--i, 0), 8) * 40ms); }
+[data-effects='full'] .fx-fade-in { animation: fx-fade 200ms ease-out backwards; animation-delay: calc(min(var(--i, 0), 8) * 30ms); }
+[data-effects='full'] .fx-slide-in { animation: fx-slide-in 250ms ease-out backwards; }
+[data-effects='full'] .fx-slide-back { animation: fx-slide-back 250ms ease-out backwards; }
+[data-effects='full'] .fx-wobble-in { animation: fx-wobble 300ms ease-out backwards; }
+[data-effects='full'] .fx-bounce { animation: fx-bounce 500ms ease-out; }
+[data-effects='full'] .fx-breathe { animation: fx-breathe 3.5s ease-in-out infinite; }
+[data-effects='full'] .fx-pulse { animation: fx-pulse 800ms ease-in-out infinite; }
+[data-effects='full'] .fx-spring { transition: transform 150ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+[data-effects='full'] .fx-spring:active { transform: scale(0.96); }
+
+/* Burst: knit orange (#c87f51) particles that fly out once. Full only. */
+.fx-burst { display: none; }
+[data-effects='full'] .fx-burst {
+  display: block;
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 30;
+}
+.fx-particle {
+  position: absolute;
+  left: -0.5rem;
+  top: -0.5rem;
+  width: 1rem;
+  height: 1rem;
+  text-align: center;
+  line-height: 1rem;
+  color: #c87f51;
+  animation: fx-burst-out 550ms ease-out forwards;
+}
+.fx-burst[data-variant='0'] .fx-particle { border-radius: 9999px; background: #c87f51; }
+.fx-burst[data-variant='1'] .fx-particle::before { content: '★'; }
+.fx-burst[data-variant='2'] .fx-particle::before { content: '♥'; }
+.fx-burst[data-variant='1'] .fx-particle, .fx-burst[data-variant='2'] .fx-particle { font-size: 1.25rem; --d: 110px; }

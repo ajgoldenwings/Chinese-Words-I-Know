@@ -476,11 +476,14 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
     - _Requirements: 4, 9_
   - [x] 26.3 Build the bento grid and the expanding tile
     - Responsive columns (2, 4, 6, 8), Start Now as the large tile, category tiles, wide Listen & Tap and My Words tiles, dark-mode tints, expand in place with one open at a time, `Escape` to close, reduced-motion support
-    - Replaces the Categories disclosure button
     - _Requirements: 9, 10_
   - [x] 26.4 Write tests
     - Grid classes per breakpoint, tile tap targets, expand and collapse behavior, sub-tile routes, flashcard `sub` filtering, content validation
     - _Requirements: 4, 9, 10_
+  - [x] 26.5 Group the category tiles behind a Categories tile
+    - A wide **Categories** tile after Start Now unfolds in place into the category tiles. Closed on every visit; `Escape` closes the innermost open menu. See [Categories tile](ux/home-bento.md#categories-tile-the-expanding-group)
+    - Tests: no category tile until opened, `aria-expanded`, toggle and `Escape`, nested sub menu still works
+    - _Requirements: 9, 10_
 
 - [x] 27. Check for updates button
   - Add a small **Check for updates** button next to the build number on the first page of the settings panel. See [Progressive Disclosure](ux/progressive-disclosure.md#check-for-updates) and [Web](platforms/web.md#offline-pwa)
@@ -495,6 +498,21 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
     - Button on the first page only and hidden when `isEnabled` is false, disabled while checking, each of the three results shows its message, an update triggers activate and reload, the 44×44pt target
     - _Requirements: 16_
 
+- [x] 28. Fun, fluid interactions
+  - A layer of playful motion on every screen, which can be reduced or turned off. See [Accessibility](ux/accessibility.md#effects-layer) and [Progressive Disclosure](ux/progressive-disclosure.md)
+  - Demo: on the home screen the tiles pop in one after another. In a flashcard session ✓ sends out a burst and the next card slides in. Turn off Fun Effects under Settings → Display Settings and all of it stops, while ✓ and ✗ still show their press animation
+  - [x] 28.1 Add the effects service and shared CSS
+    - `EffectsService` (mode from `effectsEnabled`, `effectsReduced` and `prefers-reduced-motion`; rotating celebration), `data-effects` on `<html>`, `fx-` classes and `<app-burst>`
+    - _Requirements: 10_
+  - [x] 28.2 Add the Display Settings page
+    - `effectsEnabled` (default on) and `effectsReduced` (default off) as switches on a new page under Settings
+    - _Requirements: 10_
+  - [x] 28.3 Opt each screen in
+    - Home, flashcards, Listen + Tap (`AudioService.playing` drives the Repeat pulse), My Words, settings page slides
+    - _Requirements: 9, 10_
+  - [x] 28.4 Write tests
+    - Mode from flags and device setting, no repeated celebration, burst on ✓ only and only in Full, scoring unchanged, Display Settings page and persistence
+    - _Requirements: 10_
 ## Notes
 
 - The design has no Correctness Properties section, so this plan uses unit and integration tests only and no property-based tests
@@ -542,7 +560,8 @@ Some setup is done by a person and is not a task here: setting the GitHub Pages 
     { "id": 33, "tasks": ["26.4"] },
     { "id": 34, "tasks": ["27.1"] },
     { "id": 35, "tasks": ["27.2"] },
-    { "id": 36, "tasks": ["27.3"] }
+    { "id": 36, "tasks": ["27.3"] },
+    { "id": 37, "tasks": ["26.5"] }
   ]
 }
 ```

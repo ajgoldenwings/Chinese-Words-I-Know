@@ -16,93 +16,133 @@
   >
     <button
       type="button"
-      class="col-span-2 row-span-2 min-h-48 rounded-3xl bg-emerald-500 px-8 py-12 text-4xl font-bold text-white shadow-lg active:scale-95 lg:col-span-3 2xl:col-span-4"
+      class="fx-pop-in fx-breathe col-span-2 row-span-2 min-h-48 rounded-3xl bg-emerald-500 px-8 py-12 text-4xl font-bold text-white shadow-lg active:scale-95 lg:col-span-3 2xl:col-span-4"
       data-testid="start-now"
+      [style.--i]="0"
       (click)="startNow()"
     >
       Start Now
     </button>
 
-    @for (c of categories; track c.id; let i = $index) {
-      @if (c.subcategories?.length) {
+    <div
+      class="flex flex-col gap-3 rounded-3xl bg-white dark:bg-slate-900 shadow-sm"
+      [class]="
+        categoriesOpen()
+          ? 'col-span-full row-span-2 p-3'
+          : 'col-span-2 lg:col-span-3 2xl:col-span-4'
+      "
+      (keydown.escape)="closeCategories($event)"
+    >
+      <button
+        type="button"
+        class="relative flex min-h-28 w-full flex-1 items-center justify-center gap-3 rounded-2xl px-5 py-3 text-2xl font-semibold text-slate-700 dark:text-slate-200"
+        id="categories-toggle"
+        data-testid="categories-toggle"
+        [attr.aria-expanded]="categoriesOpen()"
+        aria-controls="categories-panel"
+        (click)="toggleCategories()"
+      >
+        <span class="text-4xl" aria-hidden="true">📚</span>
+        <span>Categories</span>
+        <span class="absolute right-4 top-3 text-base opacity-60" aria-hidden="true">{{
+          categoriesOpen() ? '▴' : '▾'
+        }}</span>
+      </button>
+      @if (categoriesOpen()) {
         <div
-          class="flex flex-col gap-3 rounded-3xl shadow-sm"
-          [class]="tint(i)"
-          [class.col-span-full]="openCategoryId() === c.id"
-          [class.row-span-2]="openCategoryId() === c.id"
-          [class.p-3]="openCategoryId() === c.id"
-          (keydown.escape)="closeSubMenu($event)"
+          id="categories-panel"
+          role="group"
+          aria-label="Categories"
+          class="bento-pop grid grid-flow-dense auto-rows-[minmax(7rem,auto)] grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6 lg:gap-4 2xl:grid-cols-8"
+          data-testid="categories-panel"
         >
-          <button
-            type="button"
-            class="relative flex min-h-28 w-full flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-3 py-3 text-xl font-semibold"
-            [attr.id]="'category-' + c.id"
-            data-testid="category-toggle"
-            [attr.aria-expanded]="openCategoryId() === c.id"
-            [attr.aria-controls]="'subcategories-' + c.id"
-            (click)="toggleCategory(c.id)"
-          >
-            <span class="text-4xl" aria-hidden="true">{{ c.emoji }}</span>
-            <span>{{ c.name }}</span>
-            <span class="absolute right-3 top-2 text-base opacity-60" aria-hidden="true">{{
-              openCategoryId() === c.id ? '▴' : '▾'
-            }}</span>
-          </button>
-          @if (openCategoryId() === c.id) {
-            <div
-              [attr.id]="'subcategories-' + c.id"
-              role="group"
-              [attr.aria-label]="c.name + ' subcategories'"
-              class="bento-pop grid grid-cols-2 gap-3 sm:grid-cols-4"
-            >
+          @for (c of categories; track c.id; let i = $index) {
+            @if (c.subcategories?.length) {
+              <div
+                class="fx-pop-in flex flex-col gap-3 rounded-3xl shadow-sm"
+                [style.--i]="i + 1"
+                [class]="tint(i)"
+                [class.col-span-full]="openCategoryId() === c.id"
+                [class.row-span-2]="openCategoryId() === c.id"
+                [class.p-3]="openCategoryId() === c.id"
+                (keydown.escape)="closeSubMenu($event)"
+              >
+                <button
+                  type="button"
+                  class="relative flex min-h-28 w-full flex-1 flex-col items-center justify-center gap-1 rounded-2xl px-3 py-3 text-xl font-semibold"
+                  [attr.id]="'category-' + c.id"
+                  data-testid="category-toggle"
+                  [attr.aria-expanded]="openCategoryId() === c.id"
+                  [attr.aria-controls]="'subcategories-' + c.id"
+                  (click)="toggleCategory(c.id)"
+                >
+                  <span class="text-4xl" aria-hidden="true">{{ c.emoji }}</span>
+                  <span>{{ c.name }}</span>
+                  <span class="absolute right-3 top-2 text-base opacity-60" aria-hidden="true">{{
+                    openCategoryId() === c.id ? '▴' : '▾'
+                  }}</span>
+                </button>
+                @if (openCategoryId() === c.id) {
+                  <div
+                    [attr.id]="'subcategories-' + c.id"
+                    role="group"
+                    [attr.aria-label]="c.name + ' subcategories'"
+                    class="bento-pop grid grid-cols-2 gap-3 sm:grid-cols-4"
+                  >
+                    <a
+                      [routerLink]="['/session/flashcard', c.id]"
+                      class="col-span-2 flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-white/70 dark:bg-slate-900/70 px-4 py-3 text-xl font-semibold text-slate-800 dark:text-slate-100"
+                      data-testid="subcategory-all"
+                    >
+                      <span aria-hidden="true">{{ c.emoji }}</span>
+                      <span>All {{ c.name }}</span>
+                    </a>
+                    @for (s of c.subcategories; track s.id) {
+                      <a
+                        [routerLink]="['/session/flashcard', c.id]"
+                        [queryParams]="{ sub: s.id }"
+                        class="flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-white/70 dark:bg-slate-900/70 px-4 py-3 text-xl text-slate-800 dark:text-slate-100"
+                        data-testid="subcategory"
+                      >
+                        <span aria-hidden="true">{{ s.emoji }}</span>
+                        <span>{{ s.name }}</span>
+                      </a>
+                    }
+                  </div>
+                }
+              </div>
+            } @else {
               <a
                 [routerLink]="['/session/flashcard', c.id]"
-                class="col-span-2 flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-white/70 dark:bg-slate-900/70 px-4 py-3 text-xl font-semibold text-slate-800 dark:text-slate-100"
-                data-testid="subcategory-all"
+                class="fx-pop-in flex min-h-28 flex-col items-center justify-center gap-1 rounded-3xl px-3 py-3 text-center text-xl font-semibold shadow-sm"
+                [style.--i]="i + 1"
+                [class]="tint(i)"
+                data-testid="category"
               >
-                <span aria-hidden="true">{{ c.emoji }}</span>
-                <span>All {{ c.name }}</span>
+                <span class="text-4xl" aria-hidden="true">{{ c.emoji }}</span>
+                <span>{{ c.name }}</span>
               </a>
-              @for (s of c.subcategories; track s.id) {
-                <a
-                  [routerLink]="['/session/flashcard', c.id]"
-                  [queryParams]="{ sub: s.id }"
-                  class="flex min-h-16 items-center justify-center gap-2 rounded-2xl bg-white/70 dark:bg-slate-900/70 px-4 py-3 text-xl text-slate-800 dark:text-slate-100"
-                  data-testid="subcategory"
-                >
-                  <span aria-hidden="true">{{ s.emoji }}</span>
-                  <span>{{ s.name }}</span>
-                </a>
-              }
-            </div>
+            }
           }
-        </div>
-      } @else {
-        <a
-          [routerLink]="['/session/flashcard', c.id]"
-          class="flex min-h-28 flex-col items-center justify-center gap-1 rounded-3xl px-3 py-3 text-center text-xl font-semibold shadow-sm"
-          [class]="tint(i)"
-          data-testid="category"
-        >
-          <span class="text-4xl" aria-hidden="true">{{ c.emoji }}</span>
-          <span>{{ c.name }}</span>
-        </a>
-      }
-    }
 
+        </div>
+      }
+    </div>
     @if (showListen()) {
       <a
         routerLink="/session/listen"
-        class="col-span-2 flex min-h-28 items-center justify-center rounded-3xl bg-sky-500 px-5 py-3 text-2xl font-semibold text-white shadow-sm dark:bg-sky-700 lg:col-span-3 2xl:col-span-4"
+        class="fx-pop-in col-span-2 flex min-h-28 items-center justify-center rounded-3xl bg-sky-500 px-5 py-3 text-2xl font-semibold text-white shadow-sm dark:bg-sky-700 lg:col-span-3 2xl:col-span-4"
         data-testid="listen"
+        [style.--i]="categories.length + 1"
       >
         Listen &amp; Tap
       </a>
     }
     <a
       routerLink="/my-words"
-      class="col-span-2 flex min-h-28 items-center justify-center rounded-3xl bg-white dark:bg-slate-900 px-5 py-3 text-2xl font-semibold text-slate-700 dark:text-slate-200 shadow-sm lg:col-span-3 2xl:col-span-4"
+      class="fx-pop-in col-span-2 flex min-h-28 items-center justify-center rounded-3xl bg-white dark:bg-slate-900 px-5 py-3 text-2xl font-semibold text-slate-700 dark:text-slate-200 shadow-sm lg:col-span-3 2xl:col-span-4"
       data-testid="my-words"
+      [style.--i]="categories.length + 2"
     >
       My Words
     </a>

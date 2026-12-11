@@ -18,11 +18,11 @@ The home screen is a bento grid. Its layout, breakpoints, category tiles and the
 
 | Tile | What it does |
 |---|---|
-| **One per category** | Starts a flashcard session for that category. A category with subcategories expands in place to offer All plus each subcategory |
+| **Categories** | Unfolds in place into one tile per category. A category tile starts its flashcards; one with subcategories expands again to offer All plus each subcategory |
 | **Listen & Tap** | Starts a listen + tap session. Shown only once at least one category has 4 or more words with an image, because the mode needs distinct images to tap. Target words come from a qualifying category, in random order (see [Session order](#session-order)). The three distractors come from the same category as the target |
 | **My Words** | Opens the My Words screen |
 
-When the grid does not fit on one screen, the home screen scrolls vertically. Start Now stays first. There is no pagination and no menu. The Categories disclosure button of earlier versions no longer exists: the category tiles are always visible.
+When the grid does not fit on one screen, the home screen scrolls vertically. Start Now stays first. There is no pagination and no menu. The category tiles are grouped behind the Categories tile, so the grid stays short as content grows.
 
 ## Returning user
 

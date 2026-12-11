@@ -21,6 +21,9 @@ Settings
 │       ├── Show Pinyin          (switch)
 │       ├── Show Characters      (switch)
 │       └── Audio                (switch)
+├── Display Settings ›           "Playful motion in the app."
+│   ├── Fun Effects              (switch)
+│   └── Reduce Motion            (switch)
 ├── Save to Cloud                (button; see Cloud section below)
 └── Build <number>               (plain text; see Build number below)
 ```
@@ -37,6 +40,8 @@ A row that opens a page shows its title, a one-line summary, and a `›`. A swit
 | Listen + Tap Settings | `listenShowPinyin` | Show Pinyin | "Show how each word is pronounced under a picture after it is tapped." | false | Pinyin shows under a picture **only after that picture is tapped**, right or wrong. Untapped pictures show none. A new round starts with none |
 | Listen + Tap Settings | `listenShowCharacters` | Show Characters | "Show the Chinese characters for each word under the picture." | false | Characters **always** show under every picture |
 | Listen + Tap Settings | `listenRepeatButton` | Audio | "Show a repeat button." | **true** | A **Repeat** button (🔊 Repeat) at the bottom of the screen plays the round's word again, slow. It shows only when the round's word has a recording. Turning it off removes only the button: Listen + Tap sound still plays on its own (below) |
+| Display Settings | `effectsEnabled` | Fun Effects | "Show playful motion, such as pop-ins and small celebrations. Right and wrong answers still show." | **true** | The effects layer runs (see [Accessibility](accessibility.md#motion)). When off, no decorative motion plays; right and wrong feedback is not decoration and stays |
+| Display Settings | `effectsReduced` | Reduce Motion | "Keep only gentle fades, with no movement. A device set to reduce motion does this too." | false | With Fun Effects on, effects become short fades with no movement and no bursts. Has no effect when Fun Effects is off |
 | (none) | `cloudSyncEnabled` | — | — | false | Set by signing in and cleared by logging out; activates `SyncService` background cloud sync. It is not a switch (see Cloud section below) |
 
 **Settings saved before the split:** the app used to have one `showPinyin`, `showCharacters` and `audioEnabled` for every screen. When stored state loads, each old value is copied to the flags that replace it: `showPinyin` to both Show Pinyin flags, `showCharacters` to both Show Characters flags, and `audioEnabled` to `flashcardAudio`. `listenRepeatButton` is new and starts on. A flag already saved under its new name wins. The old keys are not written again.

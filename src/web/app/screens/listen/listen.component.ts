@@ -15,21 +15,24 @@ import {
 } from '@shared/session';
 import { AppStore } from '@shared/store';
 import { map } from 'rxjs';
+import { BurstComponent } from '../../components';
 import { AudioService } from '../../services/audio.service';
+import { EffectsService } from '../../services/effects.service';
 import { ImageService } from '../../services/image.service';
 import { SESSION_RANDOM } from '../../services/session-random';
 
 @Component({
   selector: 'app-listen',
-  imports: [RouterLink],
+  imports: [RouterLink, BurstComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './listen.component.html',
   styles: `
     @keyframes tile-pop { 50% { transform: scale(1.08); } }
     @keyframes tile-shake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
-    .tile-correct { animation: tile-pop 250ms; }
-    .tile-wrong { animation: tile-shake 250ms; }
-    @media (prefers-reduced-motion: reduce) { .tile-correct, .tile-wrong { animation: none; } }
+    /* .tile.tile-x outranks the entrance effect (.fx-pop-in), so right and wrong feedback always wins. */
+    .tile.tile-correct { animation: tile-pop 250ms; }
+    .tile.tile-wrong { animation: tile-shake 250ms; }
+    @media (prefers-reduced-motion: reduce) { .tile.tile-correct, .tile.tile-wrong { animation: none; } }
   `,
 })
 export class ListenComponent {
@@ -39,6 +42,13 @@ export class ListenComponent {
   private readonly audio = inject(AudioService);
   private readonly store = inject(AppStore);
   private readonly random = inject(SESSION_RANDOM);
+  private readonly effects = inject(EffectsService);
+  /** True while the word plays. Pulses the Repeat button (decoration only). */
+  protected readonly wordPlaying = this.audio.playing;
+  /** Celebration style for the correct picture this round. */
+  protected readonly celebration = signal(0);
+  /** Changes every round so the pictures pop in again, even one that stays from the last round. */
+  protected readonly round = signal(0);
   private readonly content = loadContent();
   private readonly requested = toSignal(
     this.route.queryParamMap.pipe(map((p) => p.get('category'))),
@@ -124,6 +134,7 @@ export class ListenComponent {
     const state = this.store.getWordState(t.id);
     if (word.id === t.id) {
       this.store.setWordState(applyCorrectAnswer(state, 'listening'));
+      this.celebration.set(this.effects.nextCelebration());
       this.solved.set(true);
       return;
     }
@@ -137,6 +148,7 @@ export class ListenComponent {
 
   /** Picks a random imaged word (not the previous target) as the target and builds its tiles. */
   protected startRound(previousId?: string): void {
+    this.round.update((n) => n + 1);
     this.solved.set(false);
     this.wrongIds.set(new Set());
     this.pressedIds.set(new Set());

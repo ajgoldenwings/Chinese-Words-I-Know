@@ -81,6 +81,8 @@ describe('AppStore', () => {
       listenShowPinyin: true,
       listenShowCharacters: true,
       listenRepeatButton: true, // new, so it starts on
+      effectsEnabled: true, // new, so it starts on
+      effectsReduced: false,
       cloudSyncEnabled: true,
     });
   });

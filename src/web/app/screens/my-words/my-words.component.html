@@ -12,12 +12,13 @@
       <h2 class="mb-3 text-2xl font-semibold">{{ section.title }}</h2>
       @if (section.words.length) {
         <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
-          @for (w of section.words; track w.id) {
-            <li data-testid="word-entry">
+          @for (w of section.words; track w.id; let i = $index) {
+            <li data-testid="word-entry" class="fx-fade-in" [style.--i]="i">
               <button
                 type="button"
                 class="flex min-h-11 w-full select-none flex-col items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700 p-3"
                 data-testid="word-button"
+                [class.fx-bounce]="bouncedId() === w.id"
                 [attr.aria-label]="w.english + ', open details'"
                 (click)="open(w)"
                 (appLongPress)="openMenu(w)"

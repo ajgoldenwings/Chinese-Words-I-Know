@@ -46,6 +46,8 @@ export class MyWordsComponent {
   /** The word whose detail view is open, and whether its override menu is showing. */
   protected readonly selected = signal<Word | null>(null);
   protected readonly menuOpen = signal(false);
+  protected readonly bouncedId = signal<string | null>(null);
+  private bounceTimer: ReturnType<typeof setTimeout> | undefined;
 
   protected readonly selectedStatus = computed(() => {
     const w = this.selected();
@@ -73,6 +75,12 @@ export class MyWordsComponent {
     const w = this.selected();
     if (!w) return;
     this.store.setWordState(applyManualOverride(this.store.getWordState(w.id), direction));
+    if (direction === 'known') {
+      // The word moves to Known and bounces there once. Decoration only.
+      this.bouncedId.set(w.id);
+      clearTimeout(this.bounceTimer);
+      this.bounceTimer = setTimeout(() => this.bouncedId.set(null), 600);
+    }
     this.menuOpen.set(false);
   }
 

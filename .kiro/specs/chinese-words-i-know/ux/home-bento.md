@@ -9,11 +9,12 @@ The home screen is a **bento grid**: one large Start Now tile and a set of small
 | Tile | Content | Action |
 |---|---|---|
 | **Start Now** | Largest tile, always first, strongest color | Same behavior as in [First-Run Experience](first-run.md) |
-| **Category** (one per category) | Large emoji and the category name | No subcategories: starts that category's flashcards. With subcategories: expands in place (see [Sub menu](#sub-menu-the-expanding-tile)) |
+| **Categories** | Wide tile with 📚 and the name, directly after Start Now. A `▾` chevron shows it opens | Unfolds in place into the category tiles (see [Categories tile](#categories-tile-the-expanding-group)) |
+| **Category** (one per category, inside Categories) | Large emoji and the category name | No subcategories: starts that category's flashcards. With subcategories: expands in place (see [Sub menu](#sub-menu-the-expanding-tile)) |
 | **Listen & Tap** | Wide tile. Shown only under the existing rule (a category with 4 or more words with an image) | Opens `/session/listen` |
 | **My Words** | Wide tile | Opens `/my-words` |
 
-The faint settings gear stays in the top corner, outside the grid. There is no navigation bar, tab bar, or menu. Categories are tiles on the grid itself, so the old Categories disclosure button is gone.
+The faint settings gear stays in the top corner, outside the grid. There is no navigation bar, tab bar, or menu. Category tiles are grouped behind the single Categories tile, so the home screen stays short however many categories there are.
 
 ## Responsive layout
 
@@ -32,6 +33,13 @@ The grid is a CSS grid with a column count that changes at Tailwind's breakpoint
 - The page scrolls vertically when the grid is taller than the screen, as before. Start Now stays first
 - Category tiles are tinted from a fixed palette of six soft colors, repeated by position in content order. Every tint has a `dark:` partner. The tint is decoration only: the emoji and the name identify a tile
 
+## Categories tile: the expanding group
+The Categories tile uses the same unfold-in-place pattern as the sub menu below, one level up.
+- Closed: a wide tile (2 columns, 3 from `lg`, 4 from `2xl`, like My Words) with a `▾` chevron. Pressing it makes it `col-span-full` and unfolds all category tiles inside it, in a grid with the same column counts as the main grid. Pressing it again closes it
+- Closed on every visit to home. The state is a component signal and is not saved
+- The header is a `<button>` with `aria-expanded` and `aria-controls` pointing at the group (`role="group"`, `aria-label` "Categories"). Opening does not move focus. Closed category tiles are not rendered
+- `Escape` closes the innermost open menu: an open sub menu first, otherwise the Categories tile, returning focus to its header. Closing Categories also closes any open sub menu
+- Opening motion is the same 150ms fade and scale as the sub menu, and it is skipped under `prefers-reduced-motion: reduce`
 ## Sub menu: the expanding tile
 
 Some categories have **subcategories** (for example Animals has Pets, Wild and Farm). The sub menu lives inside the grid and is not a separate menu, drawer or modal.
@@ -82,7 +90,8 @@ Category
 
 ## Tests
 
-- Renders the grid with Start Now first, every category as a tile, and no tab or menu role
+- Renders the grid with Start Now first, then Categories. No category tile shows until Categories is open, and then every category is a tile in it. No tab or menu role
+- Categories reports `aria-expanded`, closes when pressed again and on `Escape`; `Escape` in a sub menu closes only the sub menu
 - A category without subcategories navigates to its flashcards when pressed
 - A category with subcategories expands (All plus each subcategory), reports `aria-expanded`, closes when pressed again and on `Escape`, and only one is open at a time
 - Sub-tile links carry the right route and `sub` parameter

@@ -8,13 +8,15 @@ import { buildWordLists } from '@shared/lists';
 import { flashcardDisplaySettings, getWordDisplay, shufflePass } from '@shared/session';
 import { AppStore } from '@shared/store';
 import { map } from 'rxjs';
+import { BurstComponent } from '../../components';
 import { AudioService } from '../../services/audio.service';
+import { EffectsService } from '../../services/effects.service';
 import { ImageService } from '../../services/image.service';
 import { SESSION_RANDOM } from '../../services/session-random';
 
 @Component({
   selector: 'app-flashcard',
-  imports: [RouterLink],
+  imports: [RouterLink, BurstComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './flashcard.component.html',
   styles: `
@@ -48,6 +50,7 @@ export class FlashcardComponent {
     () => this.content.categories.find((c) => c.id === this.categoryId()) ?? null,
   );
   private readonly store = inject(AppStore);
+  private readonly effects = inject(EffectsService);
   private readonly random = inject(SESSION_RANDOM);
   /** The current pass in random order. Shuffled again each time the pass wraps. */
   private readonly queue = signal<Word[]>([]);
@@ -55,6 +58,21 @@ export class FlashcardComponent {
   protected readonly revealed = signal(false);
   private readonly imageFailed = signal(false);
   protected readonly word = computed(() => this.queue()[this.index()] ?? null);
+  /** The current card alone in a list, so each new word gets a fresh element and its entrance effect plays. */
+  protected readonly cards = computed(() => {
+    const w = this.word();
+    return w ? [w] : [];
+  });
+  /** Entrance effect of the next card: a soft wobble after "Not yet", a slide otherwise. Decoration only. */
+  protected readonly enterClass = signal('fx-slide-in');
+  /** The ✓ burst while it shows. Decoration only: it never blocks the next card. */
+  private readonly burst = signal<{ n: number; variant: number } | null>(null);
+  protected readonly bursts = computed(() => {
+    const b = this.burst();
+    return b ? [b] : [];
+  });
+  private burstCount = 0;
+  private burstTimer: ReturnType<typeof setTimeout> | undefined;
   /** Flashcard settings only. Characters show with the image; pinyin waits for the tap (see the template). */
   protected readonly display = computed(() => {
     const w = this.word();
@@ -72,7 +90,10 @@ export class FlashcardComponent {
 
   constructor() {
     // Leaving the session stops any word still playing.
-    inject(DestroyRef).onDestroy(() => this.audio.stop());
+    inject(DestroyRef).onDestroy(() => {
+      this.audio.stop();
+      clearTimeout(this.burstTimer);
+    });
     // A new category starts from the first card.
     effect(() => {
       this.categoryId();
@@ -112,6 +133,8 @@ export class FlashcardComponent {
     const w = this.word();
     this.audio.stop();
     if (!w) return;
+    this.enterClass.set(correct ? 'fx-slide-in' : 'fx-wobble-in');
+    if (correct) this.celebrate();
     const state = this.store.getWordState(w.id);
     this.store.setWordState(
       correct ? applyCorrectAnswer(state, 'flashcard') : applyIncorrectAnswer(state),
@@ -153,6 +176,13 @@ export class FlashcardComponent {
     this.queue.set(shufflePass(inCategory, last, this.random));
   }
 
+  /** A short burst on ✓, in a different style from the last one. Cleared by a timer that gates nothing. */
+  private celebrate(): void {
+    if (this.effects.mode() !== 'full') return;
+    clearTimeout(this.burstTimer);
+    this.burst.set({ n: ++this.burstCount, variant: this.effects.nextCelebration() });
+    this.burstTimer = setTimeout(() => this.burst.set(null), 600);
+  }
   private resetCard(index: number): void {
     this.index.set(index);
     this.revealed.set(false);

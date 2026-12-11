@@ -22,6 +22,8 @@ export class HomeComponent {
   readonly settingsOpen = signal(false);
 
   protected readonly categories = this.content.categories;
+  /** Whether the Categories tile is unfolded into the category tiles. Not persisted. */
+  protected readonly categoriesOpen = signal(false);
   /** The category tile unfolded into its sub menu, or null. One at a time. Not persisted. */
   protected readonly openCategoryId = signal<string | null>(null);
 
@@ -51,6 +53,19 @@ export class HomeComponent {
     return HomeComponent.TINTS[index % HomeComponent.TINTS.length];
   }
 
+  protected toggleCategories(): void {
+    this.categoriesOpen.update((o) => !o);
+    this.openCategoryId.set(null);
+  }
+
+  /** Escape closes the Categories tile (an open sub menu handles Escape first) and refocuses it. */
+  protected closeCategories(event: Event): void {
+    if (!this.categoriesOpen()) return;
+    this.categoriesOpen.set(false);
+    this.openCategoryId.set(null);
+    (event.currentTarget as HTMLElement).querySelector<HTMLElement>('#categories-toggle')?.focus();
+  }
+
   protected toggleCategory(id: string): void {
     this.openCategoryId.set(this.openCategoryId() === id ? null : id);
   }
@@ -58,6 +73,7 @@ export class HomeComponent {
   /** Escape closes the open sub menu and returns focus to its tile. */
   protected closeSubMenu(event: Event): void {
     if (this.openCategoryId() === null) return;
+    event.stopPropagation();
     this.openCategoryId.set(null);
     (event.currentTarget as HTMLElement).querySelector<HTMLElement>('button')?.focus();
   }

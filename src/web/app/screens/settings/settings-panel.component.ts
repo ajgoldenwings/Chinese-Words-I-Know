@@ -17,7 +17,7 @@ interface SettingRow {
   readonly description: string;
 }
 /** The pages of the panel. Settings → Learning Settings → Flashcard or Listen + Tap. */
-export type SettingsPage = 'main' | 'learning' | 'flashcard' | 'listen';
+export type SettingsPage = 'main' | 'learning' | 'flashcard' | 'listen' | 'display';
 interface SubmenuPage {
   readonly title: string;
   /** One line on the Learning Settings page, under the link to this page. */
@@ -45,6 +45,15 @@ export const LEARNING_PAGES: Readonly<Record<'flashcard' | 'listen', SubmenuPage
     ],
   },
 };
+/** Display settings: the playful motion layer (ux/accessibility.md, Motion). */
+export const DISPLAY_PAGE: SubmenuPage = {
+  title: 'Display Settings',
+  summary: 'Playful motion in the app.',
+  rows: [
+    { key: 'effectsEnabled', label: 'Fun Effects', description: 'Show playful motion, such as pop-ins and small celebrations. Right and wrong answers still show.' },
+    { key: 'effectsReduced', label: 'Reduce Motion', description: 'Keep only gentle fades, with no movement. A device set to reduce motion does this too.' },
+  ],
+};
 /** Every learning switch, page by page. */
 export const SETTING_ROWS: readonly SettingRow[] = [...LEARNING_PAGES.flashcard.rows, ...LEARNING_PAGES.listen.rows];
 const PAGE_TITLES: Record<SettingsPage, string> = {
@@ -52,12 +61,14 @@ const PAGE_TITLES: Record<SettingsPage, string> = {
   learning: 'Learning Settings',
   flashcard: LEARNING_PAGES.flashcard.title,
   listen: LEARNING_PAGES.listen.title,
+  display: DISPLAY_PAGE.title,
 };
 /** Where the back arrow goes from each page. */
 const PARENT: Record<Exclude<SettingsPage, 'main'>, SettingsPage> = {
   learning: 'main',
   flashcard: 'learning',
   listen: 'learning',
+  display: 'main',
 };
 const LEARNING_SUMMARY = 'Choose what shows and plays in each kind of session.';
 const CLOUD_DESCRIPTION = 'Keep your progress safe and share it between devices.';
@@ -101,9 +112,12 @@ const CLOUD_DESCRIPTION = 'Keep your progress safe and share it between devices.
           </button>
         </header>
 
-        @switch (page()) {
+        @for (p of [page()]; track p) {
+        <div class="flex flex-1 flex-col gap-2" [class]="slideClass()">
+        @switch (p) {
           @case ('main') {
             <ng-container *ngTemplateOutlet="link; context: { $implicit: 'learning', label: 'Learning Settings', summary: learningSummary }" />
+            <ng-container *ngTemplateOutlet="link; context: { $implicit: 'display', label: display.title, summary: display.summary }" />
             <ng-container *ngTemplateOutlet="cloud" />
             <div class="mt-auto flex flex-wrap items-center gap-x-3 pt-4 text-sm text-slate-600 dark:text-slate-300">
               <p class="select-text" data-testid="build-number">{{ buildLabel }}</p>
@@ -133,6 +147,11 @@ const CLOUD_DESCRIPTION = 'Keep your progress safe and share it between devices.
           @case ('listen') {
             <ng-container *ngTemplateOutlet="switches; context: { $implicit: pages.listen.rows }" />
           }
+          @case ('display') {
+            <ng-container *ngTemplateOutlet="switches; context: { $implicit: display.rows }" />
+          }
+        }
+        </div>
         }
       </section>
     </div>
@@ -225,6 +244,9 @@ export class SettingsPanelComponent {
   });
   private statusTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly pages = LEARNING_PAGES;
+  protected readonly display = DISPLAY_PAGE;
+  /** Pages slide in from the right going deeper and from the left going back. Decoration only. */
+  protected readonly slideClass = signal('');
   protected readonly learningSummary = LEARNING_SUMMARY;
   /** The panel always opens on the main page. */
   protected readonly page = signal<SettingsPage>('main');
@@ -250,11 +272,14 @@ export class SettingsPanelComponent {
     return this.store.settings()[key];
   }
   protected go(page: SettingsPage): void {
+    this.slideClass.set('fx-slide-in');
     this.page.set(page);
   }
   protected back(): void {
     const p = this.page();
-    if (p !== 'main') this.page.set(PARENT[p]);
+    if (p === 'main') return;
+    this.slideClass.set('fx-slide-back');
+    this.page.set(PARENT[p]);
   }
   protected toggle(key: LearningFlag, event: Event): void {
     const changes: Partial<UserSettings> = { [key]: (event.target as HTMLInputElement).checked };

@@ -14,10 +14,10 @@
       }
     </div>
     <div class="grid min-h-0 flex-1 grid-cols-2 gap-4 p-4">
-      @for (tile of tiles(); track tile.id) {
+      @for (tile of tiles(); track round() + ':' + tile.id; let i = $index) {
         <button
           type="button"
-          class="tile relative flex min-h-11 min-w-11 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border-4 bg-slate-50 dark:bg-slate-800 p-2"
+          class="tile fx-pop-in fx-spring relative flex min-h-11 min-w-11 flex-col items-center justify-center gap-1 overflow-hidden rounded-2xl border-4 bg-slate-50 dark:bg-slate-800 p-2"
           [class.border-slate-300]="!isCorrect(tile) && !wrongIds().has(tile.id)"
           [class.border-solid]="!wrongIds().has(tile.id)"
           [class.border-green-600]="isCorrect(tile)"
@@ -27,6 +27,7 @@
           [class.tile-wrong]="wrongIds().has(tile.id)"
           [disabled]="solved()"
           data-testid="tile"
+          [style.--i]="i"
           [attr.data-word-id]="tile.id"
           [attr.aria-label]="tile.english"
           (click)="onTileTap(tile)"
@@ -47,6 +48,7 @@
           }
           @if (isCorrect(tile)) {
             <span class="absolute right-2 top-2 flex size-12 items-center justify-center rounded-full bg-green-600 text-3xl text-white" data-testid="correct-mark" aria-hidden="true">✓</span>
+            <app-burst [variant]="celebration()" />
           } @else if (wrongIds().has(tile.id)) {
             <span class="absolute right-2 top-2 flex size-12 items-center justify-center rounded-full bg-slate-500 text-3xl text-white" data-testid="wrong-mark" aria-hidden="true">?</span>
           }
@@ -61,6 +63,7 @@
           class="flex min-h-14 min-w-14 items-center gap-2 rounded-full border-2 border-slate-900 dark:border-slate-100 bg-white dark:bg-slate-900 px-6 py-3 text-2xl font-semibold"
           aria-label="Hear the word again"
           data-testid="repeat"
+          [class.fx-pulse]="wordPlaying()"
           (click)="repeat()"
         ><span aria-hidden="true">🔊</span> Repeat</button>
       }

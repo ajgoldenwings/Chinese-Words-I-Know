@@ -157,6 +157,21 @@ describe('Settings panel', () => {
       expect(box.checked).toBe(!before);
     });
   }
+  it('Display Settings page holds the two effects switches, which persist across reload', async () => {
+    const storage = new MemoryStorage();
+    const { q, click, store } = await boot(storage);
+    click('settings');
+    expect(q('open-display')?.textContent).toContain('Display Settings');
+    click('open-display');
+    expect(q('settings-title')?.textContent?.trim()).toBe('Display Settings');
+    expect((q('toggle-effectsEnabled') as HTMLInputElement).checked).toBe(true);
+    expect((q('toggle-effectsReduced') as HTMLInputElement).checked).toBe(false);
+    click('toggle-effectsReduced');
+    expect(store.settings().effectsReduced).toBe(true);
+    click('settings-back');
+    expect(q('settings-title')?.textContent?.trim()).toBe('Settings');
+    expect((await boot(storage)).store.settings().effectsReduced).toBe(true);
+  });
   it('defaults: pinyin and characters off in both modes, Flashcard Audio and the repeat button on', async () => {
     const { store } = await boot(new MemoryStorage());
     expect(store.settings()).toMatchObject({
