@@ -6,61 +6,85 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
   group: deploy
   cancel-in-progress: false
 jobs:
-  build:
+  ci:
+    uses: ./.github/workflows/ci.yml
+  deploy:
+    needs: ci
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # Kept on the github-pages environment so the OIDC token subject
-    # (repo:<owner>/<repo>:environment:github-pages) matches the AWS role's trust policy.
-    environment:
-      name: github-pages
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      SITE_URL: https://chinese.anthonyjamespearson.com/
+      # Names only. Values live in the repository's Actions variables (Settings > Secrets and variables > Actions).
+      HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
+      OIDC_PROVIDER_ARN: ${{ vars.OIDC_PROVIDER_ARN }}
+      GH_OWNER_ID: ${{ vars.GH_OWNER_ID }}
+      GH_REPO_ID: ${{ vars.GH_REPO_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            infra/package-lock.json
       - name: Install dependencies
         run: npm ci
       - name: Install infra dependencies
         run: npm ci
         working-directory: infra
-      - name: Test
-        run: npx ng test --no-watch
-      - name: Test infra
-        run: npm test
-        working-directory: infra
-      - name: Authenticate to AWS (OIDC)
+      - name: Authenticate to AWS (CDK role)
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - name: Deploy infrastructure
-        run: npx cdk deploy --all --require-approval never --outputs-file ../cdk-outputs.json -c githubUser=${{ github.repository_owner }}
+        run: npx cdk deploy --all --require-approval never --outputs-file ../cdk-outputs.json
         working-directory: infra
       - name: Generate app configuration
         run: node scripts/write-environment.mjs cdk-outputs.json "${{ vars.AWS_REGION }}"
         env:
           BUILD_NUMBER: ${{ github.run_number }}
       - name: Build
-        run: npx ng build --configuration production,cloud --base-href "/${{ github.event.repository.name }}/"
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+        run: npx ng build --configuration production,cloud --base-href /
+      - name: Read site stack outputs
+        run: |
+          {
+            echo "BUCKET=$(jq -er '.ChineseWordsSiteStack.BucketName' cdk-outputs.json)"
+            echo "DISTRIBUTION_ID=$(jq -er '.ChineseWordsSiteStack.DistributionId' cdk-outputs.json)"
+            echo "SITE_DEPLOY_ROLE_ARN=$(jq -er '.ChineseWordsSiteStack.DeployRoleArn' cdk-outputs.json)"
+          } >> "$GITHUB_ENV"
+      - name: Authenticate to AWS (site deploy role)
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          path: dist/chinese-words-i-know/browser
-  # A separate job, as in GitHub's Pages workflow template. It starts only after the build job
-  # has finished, so the uploaded "github-pages" artifact is registered before it is looked up.
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+          role-to-assume: ${{ env.SITE_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      # Hashed build files never change, so they can be cached for a year. No --delete: a visitor who has not
+      # updated yet can still fetch the previous build's files.
+      - name: Upload hashed build files
+        run: |
+          aws s3 sync dist/chinese-words-i-know/browser "s3://$BUCKET" \
+            --exclude "*" --include "main-*.js" --include "chunk-*.js" --include "polyfills-*.js" --include "styles-*.css" \
+            --cache-control "public,max-age=31536000,immutable"
+      # Everything else (index.html, service worker, ngsw.json, manifest, audio, images) is revalidated on each load.
+      - name: Upload other files
+        run: |
+          aws s3 sync dist/chinese-words-i-know/browser "s3://$BUCKET" --delete \
+            --exclude "main-*.js" --exclude "chunk-*.js" --exclude "polyfills-*.js" --exclude "styles-*.css" \
+            --cache-control "no-cache"
+      - name: Invalidate CloudFront
+        run: |
+          id=$(aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION_ID" --paths "/*" --query Invalidation.Id --output text)
+          aws cloudfront wait invalidation-completed --distribution-id "$DISTRIBUTION_ID" --id "$id"
+      - name: Verify site
+        run: curl --fail --silent --show-error --retry 5 --retry-delay 5 --retry-all-errors -o /dev/null "$SITE_URL"
+      - name: Summary
+        run: echo "Deployed $GITHUB_SHA to $SITE_URL" >> "$GITHUB_STEP_SUMMARY"

@@ -11,6 +11,9 @@ import * as logs from 'aws-cdk-lib/aws-logs';
 import { NodejsFunction } from 'aws-cdk-lib/aws-lambda-nodejs';
 import { Construct } from 'constructs';
 
+/** Production web origin. Not account-specific, so it is safe to keep in the repo. */
+export const DEFAULT_SITE_ORIGIN = 'https://chinese.anthonyjamespearson.com';
+
 export interface ChineseWordsApiStackProps extends cdk.StackProps {
   /** Progress table from the stateful stack. */
   table: dynamodb.ITable;
@@ -18,8 +21,8 @@ export interface ChineseWordsApiStackProps extends cdk.StackProps {
   userPool: cognito.IUserPool;
   /** App client from the stateful stack. Its ID is the JWT audience. */
   userPoolClient: cognito.IUserPoolClient;
-  /** GitHub username for the Pages CORS origin. Defaults to the `githubUser` context value. */
-  githubUser?: string;
+  /** Origin of the web app, allowed by CORS. An origin has no path. */
+  siteOrigin?: string;
 }
 
 /** Lambda functions and the JWT-protected HTTP API for progress sync. */
@@ -67,15 +70,13 @@ export class ChineseWordsApiStack extends cdk.Stack {
     props.table.grant(this.getProgressFunction, 'dynamodb:Query');
     props.table.grant(this.putProgressFunction, 'dynamodb:PutItem');
 
-    const githubUser: string =
-      props.githubUser ?? this.node.tryGetContext('githubUser') ?? 'your-github-username';
+    const siteOrigin = props.siteOrigin ?? DEFAULT_SITE_ORIGIN;
 
     this.httpApi = new apigw.HttpApi(this, 'HttpApi', {
       apiName: 'chinese-words-progress',
       description: 'Progress sync API for Chinese Words I Know',
       corsPreflight: {
-        // An origin has no path, so the repo subpath is not part of it.
-        allowOrigins: [`https://${githubUser}.github.io`, 'http://localhost:4200'],
+        allowOrigins: [siteOrigin, 'http://localhost:4200'],
         allowMethods: [apigw.CorsHttpMethod.GET, apigw.CorsHttpMethod.PUT, apigw.CorsHttpMethod.OPTIONS],
         allowHeaders: ['Authorization', 'Content-Type'],
         maxAge: cdk.Duration.hours(1),

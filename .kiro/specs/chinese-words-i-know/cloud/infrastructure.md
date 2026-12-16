@@ -195,5 +195,5 @@ infra/
 - Lambda functions use `nodejs22.x` runtime with `bundling: { minify: true }` via `NodejsFunction`
 - API Gateway HTTP API uses `HttpJwtAuthorizer` pointing at the Cognito User Pool — no custom Lambda authorizer needed
 - `GetProgress` is granted `table.grantReadData(...)` and `PutProgress` is granted `table.grantWriteData(...)`. Least privilege
-- CORS allows `https://<username>.github.io` (an origin has no path, so the repo subpath is not part of it) and `http://localhost:4200` for local development. Capacitor origins are added when mobile work begins
+- CORS allows `https://chinese.anthonyjamespearson.com` (the `siteOrigin` prop of `ChineseWordsApiStack`) and `http://localhost:4200` for local development. Capacitor origins are added when mobile work begins
 - The stacks export `ApiUrl`, `UserPoolId`, and `UserPoolClientId` as CloudFormation outputs. CI reads them to generate the app configuration (see [CI/CD](ci-cd.md))

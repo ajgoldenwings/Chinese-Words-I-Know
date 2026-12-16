@@ -13,7 +13,7 @@ function buildApp() {
 
 describe('ChineseWordsApiStack cdk-nag', () => {
   test('AwsSolutionsChecks reports no unacknowledged violations', () => {
-    const app = new App({ context: { githubUser: 'testuser' } });
+    const app = new App();
     const stateful = new ChineseWordsStatefulStack(app, 'Stateful');
     new ChineseWordsApiStack(app, 'Api', {
       table: stateful.table,

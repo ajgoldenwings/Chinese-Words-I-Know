@@ -57,3 +57,9 @@ Angular CLI does not come with an end-to-end testing framework by default. You c
 ## Additional Resources
 
 For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+
+## Deployment
+
+The app is served at https://chinese.anthonyjamespearson.com (S3 + CloudFront). Pushes to `main` deploy through GitHub Actions. Pull requests run tests, a production build, and `cdk synth` only.
+
+Account-specific values are GitHub repository variables, not committed files. See [CI/CD](.kiro/specs/chinese-words-i-know/cloud/ci-cd.md#repository-variables). For local `cdk` commands, copy `infra/.env.example` to `infra/.env.local`.

@@ -10,23 +10,23 @@ Primary platform for this version.
 
 - Framework: Angular 22 (standalone components)
 - Build tool: Angular CLI (esbuild application builder)
-- Command: `ng build --configuration production --base-href /<repo>/`
+- Command: `ng build --configuration production --base-href /`
 - Output: static HTML/JS/CSS in `dist/`
 - Source: `src/web/` (set as `sourceRoot` in `angular.json`). Shared logic is imported from `src/shared/` through the `@shared/*` path alias
 - Assets: the top-level `assets/` folder is copied into the build by an `assets` glob in `angular.json`
 
 ## Hosting under a subpath
 
-GitHub Pages project sites are served from `https://<username>.github.io/<repo>/`, not from the domain root. Three rules follow:
+The site was first served from a GitHub Pages subpath and now lives at the domain root. The rules below still hold, so the app works under either:
 
-1. Build with `--base-href /<repo>/`
+1. Build with an explicit `--base-href` (`/` on the custom domain)
 2. Asset URLs are always relative (`assets/...`) and resolve against `<base href>`. They never start with `/`
-3. The router uses hash location (`withHashLocation()`). GitHub Pages has no server-side rewrites, so a refresh on a deep link would otherwise return a 404
+3. The router uses hash location (`withHashLocation()`). The static host has no server-side rewrites, so a refresh on a deep link would otherwise return a 404
 
 ## Deployment
 
-- Host: GitHub Pages, with the Pages source set to **GitHub Actions**
-- Deploy: `actions/upload-pages-artifact` followed by `actions/deploy-pages` on every push to `main`
+- Host: S3 behind CloudFront at `https://chinese.anthonyjamespearson.com`. See [Custom Domain Deploy](../../custom-domain-deploy/design.md)
+- Deploy: `aws s3 sync` and a CloudFront invalidation on every push to `main`
 - Full pipeline: [CI/CD](../cloud/ci-cd.md)
 
 ## Asset URL scheme
@@ -70,7 +70,7 @@ The app registers an Angular service worker so it keeps working without a connec
 ## Local storage
 
 - Progress and settings are persisted to `localStorage`
-- Scope is per origin, so progress is tied to the domain the app is served from (on GitHub Pages: `https://<username>.github.io`)
+- Scope is per origin, so progress is tied to the domain the app is served from (`https://chinese.anthonyjamespearson.com`). Moving from the old `github.io` origin does not carry local progress over; signed-in sync restores it
 - Clearing site data removes local progress. Cloud sync (see [Cloud Sync](../cloud/sync.md)) is the backup. Settings are local-only in this version
 
 ## Error handling
@@ -79,4 +79,4 @@ Toast, modal, inline, and full-screen error treatments are rendered as in-page U
 
 ## Size limits
 
-GitHub Pages sites are capped at 1 GB. The initial asset bundle is within that limit. See [Asset Hosting](../content/asset-hosting.md) for the point at which assets move to S3 + CloudFront.
+The S3 bucket has no practical size limit; the old GitHub Pages cap was 1 GB. The initial asset bundle is within that limit. See [Asset Hosting](../content/asset-hosting.md) for the point at which assets move to S3 + CloudFront.

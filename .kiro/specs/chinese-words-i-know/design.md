@@ -36,7 +36,7 @@ Detailed specs live in the folders below. This document holds the core entities,
 | [Images](content/images.md) | Format, naming, `ImageService`, style and sourcing |
 | [Word Lists](content/word-lists.md) | Recording and illustration checklists for every word |
 | [Logo](content/logo.md) | App logo, favicon, icons, boot image, and launch screen: sizes, formats, and where each is used |
-| [Asset Hosting](content/asset-hosting.md) | GitHub Pages now, S3 + CloudFront later |
+| [Asset Hosting](content/asset-hosting.md) | Bundled with the app; S3 + CloudFront site hosting, assets offloaded later |
 
 ### Cloud
 
@@ -50,7 +50,7 @@ Detailed specs live in the folders below. This document holds the core entities,
 
 | Spec | Covers |
 |---|---|
-| [Web](platforms/web.md) | Angular build, GitHub Pages, web asset paths, localStorage |
+| [Web](platforms/web.md) | Angular build, S3 + CloudFront hosting, web asset paths, localStorage |
 | [iOS](platforms/ios.md) | Capacitor setup, asset scheme, App Store notes (future) |
 | [Android](platforms/android.md) | Capacitor setup, asset scheme, Play Store notes (future) |
 
@@ -262,7 +262,7 @@ chinese-words-i-know/
 | Animation / gestures | Angular Animations + HammerJS | Angular Animations for transitions; HammerJS for long-press and swipe gestures |
 | Styling | Tailwind CSS v4 | Utility-first; CSS-first config (no `tailwind.config.js`); set up through the Angular CLI's Tailwind support |
 | State + persistence | NgRx SignalStore + localStorage | Angular-native signals-based store; localStorage persistence via custom plugin |
-| Routing | Angular Router with hash location | `withHashLocation()` avoids 404s on refresh because GitHub Pages has no rewrites. Routes: `/`, `/session/flashcard/:categoryId` (optional `?sub=<subcategoryId>`), `/session/learn-next` (Start Now for a returning user), `/session/listen`, `/my-words`. Settings is an overlay with no route |
+| Routing | Angular Router with hash location | `withHashLocation()` avoids 404s on refresh because the static host has no rewrites. Routes: `/`, `/session/flashcard/:categoryId` (optional `?sub=<subcategoryId>`), `/session/learn-next` (Start Now for a returning user), `/session/listen`, `/my-words`. Settings is an overlay with no route |
 | Testing | Vitest + Angular Testing Library | Vitest is the Angular CLI's default runner, so no extra plugin is needed |
 | Audio | `HTMLAudioElement` (native) | No dependency needed for pre-recorded file playback; works in Capacitor WebViews |
 | Offline | Angular service worker (PWA) | Precaches the app shell; caches images and audio on first use |
@@ -272,4 +272,4 @@ chinese-words-i-know/
 | Cloud API | API Gateway HTTP API + Lambda (Node.js 22) | `GET /progress` and `PUT /progress`; JWT authorizer via Cognito |
 | Cloud sync client | AWS Amplify Auth (`aws-amplify/auth`) | Token management and refresh; `fetch` for API calls — works on web and Capacitor |
 | Infrastructure as code | AWS CDK (TypeScript) | Two stacks: stateful (DynamoDB + Cognito) and API (Lambda + API Gateway) |
-| Deployment | Static output (`ng build`) + `cdk deploy` | App → GitHub Pages via GitHub Actions; infra → AWS via CDK; CI authenticates to AWS with OIDC |
+| Deployment | Static output (`ng build`) + `cdk deploy` | App → S3 + CloudFront at `chinese.anthonyjamespearson.com` via GitHub Actions (see [Custom Domain Deploy](../custom-domain-deploy/design.md)); infra → AWS via CDK; CI authenticates to AWS with OIDC |

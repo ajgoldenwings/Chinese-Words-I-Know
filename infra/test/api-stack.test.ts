@@ -4,7 +4,7 @@ import { ChineseWordsApiStack } from '../lib/api-stack';
 import { ChineseWordsStatefulStack } from '../lib/stateful-stack';
 
 describe('ChineseWordsApiStack', () => {
-  const app = new cdk.App({ context: { githubUser: 'testuser' } });
+  const app = new cdk.App();
   const stateful = new ChineseWordsStatefulStack(app, 'Stateful');
   const stack = new ChineseWordsApiStack(app, 'Api', {
     table: stateful.table,
@@ -48,10 +48,10 @@ describe('ChineseWordsApiStack', () => {
     template.resourceCountIs('AWS::ApiGatewayV2::Route', 2);
   });
 
-  test('CORS allows the GitHub Pages origin and localhost only', () => {
+  test('CORS allows the site origin and localhost only', () => {
     template.hasResourceProperties('AWS::ApiGatewayV2::Api', {
       CorsConfiguration: {
-        AllowOrigins: ['https://testuser.github.io', 'http://localhost:4200'],
+        AllowOrigins: ['https://chinese.anthonyjamespearson.com', 'http://localhost:4200'],
         AllowHeaders: Match.arrayWith(['Authorization']),
       },
     });
@@ -61,7 +61,7 @@ describe('ChineseWordsApiStack', () => {
     expect(template.toJSON().Outputs).toHaveProperty('ApiUrl');
   });
 
-  test('githubUser falls back to a placeholder', () => {
+  test('siteOrigin overrides the default origin', () => {
     const a = new cdk.App();
     const st = new ChineseWordsStatefulStack(a, 'S');
     const t = Template.fromStack(
@@ -69,10 +69,11 @@ describe('ChineseWordsApiStack', () => {
         table: st.table,
         userPool: st.userPool,
         userPoolClient: st.userPoolClient,
+        siteOrigin: 'https://example.test',
       }),
     );
     t.hasResourceProperties('AWS::ApiGatewayV2::Api', {
-      CorsConfiguration: { AllowOrigins: ['https://your-github-username.github.io', 'http://localhost:4200'] },
+      CorsConfiguration: { AllowOrigins: ['https://example.test', 'http://localhost:4200'] },
     });
   });
 });

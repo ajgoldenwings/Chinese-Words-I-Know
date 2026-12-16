@@ -9,7 +9,7 @@ Angular 22 (standalone components, esbuild builder), Tailwind CSS v4, NgRx Signa
 ## Rules
 
 - **Tailwind v4 is CSS-first.** Do not create `tailwind.config.js`.
-- **Asset URLs are relative** (`assets/...`) and never start with `/`. The site is served from a GitHub Pages subpath, and the build uses `--base-href /<repo>/`.
+- **Asset URLs are relative** (`assets/...`) and never start with `/`. The site is served at the root of `https://chinese.anthonyjamespearson.com` (`--base-href /`), and relative URLs keep working if the base href changes.
 - **Components never build asset paths.** Use `AudioService` and `ImageService`. A missing audio file or image never throws: audio resolves silently and images fall back to the category emoji.
 - **Round confidence scores to 2 decimals** after every update.
 - **Slugs are permanent IDs.** Never rename one once published.
