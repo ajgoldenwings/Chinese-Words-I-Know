@@ -9,6 +9,15 @@
   :root {
     /* Native controls (inputs, checkboxes, scrollbars) follow the system theme too. */
     color-scheme: light dark;
+    /*
+     * Fluid size. Every size in the app is in rem, so text, emoji icons, buttons and spacing all scale
+     * with this one value. It stays at the user's own size (100%) on a phone, then grows steadily with
+     * the width until 1536px (Tailwind's largest breakpoint, 2xl) and stays there: 100% at 360px,
+     * about 112% at 640px, 128% at 1024px, 150% from 1536px. It never goes below 100%, so the
+     * 44px tap targets stay 44px or larger. A percentage keeps the browser's own text-size setting.
+     * Media queries measure rem from the browser default, so the breakpoints do not move.
+     */
+    font-size: clamp(100%, calc(100% + (100vw - 360px) * 0.0068), 150%);
   }
   body {
     @apply bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100;

@@ -39,6 +39,20 @@ The app follows the device's theme. There is no toggle in the app, and the theme
 - Chinese character labels (when shown): minimum **28pt**
 - Home screen tile and sub-tile text: minimum **20pt**
 
+### Fluid size
+Text, icons, buttons and spacing grow with the screen width, up to the largest Tailwind breakpoint (`2xl`, 1536px).
+- **How:** every size is in `rem`, so one rule scales all of it: `font-size: clamp(100%, calc(100% + (100vw - 360px) * 0.0068), 150%)` on `:root` in `styles.css`. Components do not scale themselves and never use fixed pixel sizes for text or icons
+- **Range:** 100% (16px) at 360px wide or less, about 112% at 640px, 128% at 1024px, and 150% (24px) from 1536px up. It never goes below 100%, so the 44×44pt touch targets stay at least that size
+- **Percentage, not pixels:** the browser's own text-size setting still applies
+- **Breakpoints do not move:** media queries measure `rem` from the browser default, not from this value, so the column counts in [Home Screen](home-bento.md) change at the same screen widths
+- Pixel sizes are allowed only for animation offsets and the boot-screen logo in `index.html`
+
+## Text selection
+- No text on screen can be selected or highlighted, and a long press shows no copy or lookup callout. A child tapping and holding must never pick up a block of selected text
+- `styles.css` sets `user-select: none` and `-webkit-touch-callout: none` on `html` and `body`
+- Form fields (`input`, `textarea`, `contenteditable`) stay selectable and editable. Turning selection off on them breaks typing in Safari
+- A new screen needs no extra work. Do not add `select-text` to a non-field element without a stated reason
+
 ## Motion
 - Animations should be calm and brief (≤ 300ms for transitions)
 - Home screen sub-tiles fade in over 150ms, and appear at once under `prefers-reduced-motion: reduce`

@@ -29,6 +29,7 @@ The grid is a CSS grid with a column count that changes at Tailwind's breakpoint
 
 - The gap between tiles is `0.75rem` (`gap-3`), and `1rem` from `lg` up
 - `grid-auto-flow: dense` fills holes, so an expanded tile never leaves an empty cell behind it
+- All sizes are in `rem` and follow the fluid root size in [Accessibility](accessibility.md#fluid-size), so tiles, text and emoji grow from a phone up to 1536px wide. The column breakpoints above do not move
 - Resizing the window (or rotating a device) changes the layout live with no reload. Nothing is measured in JavaScript: the layout is pure CSS
 - The page scrolls vertically when the grid is taller than the screen, as before. Start Now stays first
 - Category tiles are tinted from a fixed palette of six soft colors, repeated by position in content order. Every tint has a `dark:` partner. The tint is decoration only: the emoji and the name identify a tile

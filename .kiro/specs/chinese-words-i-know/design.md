@@ -22,7 +22,7 @@ Detailed specs live in the folders below. This document holds the core entities,
 
 | Spec | Covers |
 |---|---|
-| [Accessibility](ux/accessibility.md) | Touch targets, contrast, font sizes, motion |
+| [Accessibility](ux/accessibility.md) | Touch targets, contrast, font sizes, fluid size, text selection, motion |
 | [Progressive Disclosure](ux/progressive-disclosure.md) | `UserSettings` flags and settings panel behavior |
 | [First-Run Experience](ux/first-run.md) | Home screen, Start Now, returning-user behavior |
 | [Home Screen: Bento Grid](ux/home-bento.md) | Playful masthead with logo and title, responsive bento layout, category tiles, subcategory sub menu |

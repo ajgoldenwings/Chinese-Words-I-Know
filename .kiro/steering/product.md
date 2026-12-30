@@ -8,6 +8,7 @@ Chinese Words I Know helps a parent and a young child (around age 3) learn Manda
 - The home screen is a responsive bento grid (2, 4, 6, 8 columns by width): one large Start Now tile, category tiles, and Listen & Tap and My Words tiles, plus a faint settings gear. A category with subcategories expands in place to show them. No navigation bar, tab bar, or menu. See `ux/home-bento.md`.
 - Complexity stays hidden. Settings are individual boolean flags that appear only in the settings panel. Learning settings are grouped by session type (Flashcard, Listen + Tap) on drill-down pages under Learning Settings.
 - Every tap target is at least 44×44pt, even when it looks smaller.
+- No text can be selected or highlighted, except inside form fields. Sizes are in `rem`, and the root size grows with the screen width up to the `2xl` breakpoint (never below 100%). See `ux/accessibility.md`.
 - Nothing times out or advances on its own. The child sets the pace.
 - Never show a raw error or stack trace in a session. Error text is plain language written for a parent.
 - Never signal right or wrong by color alone. Add a shape or motion change.
