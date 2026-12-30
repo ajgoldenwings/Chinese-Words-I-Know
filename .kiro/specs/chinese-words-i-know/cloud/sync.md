@@ -28,7 +28,7 @@ Only word progress (`UserWordState`) is synced. `UserSettings` stay on the devic
 
 **Offline behavior:**
 - All interactions work normally offline; dirty records accumulate
-- When connectivity is restored (the `online` event), `SyncService` flushes all pending records and pulls again (`refresh()`)
+- When connectivity is restored, `SyncService` flushes all pending records
 - No data is lost; no interaction is blocked
 
 **Conflict resolution rule:**

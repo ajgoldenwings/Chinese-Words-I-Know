@@ -36,8 +36,6 @@ export interface SyncStatusInfo {
 export const PUSH_FAILED_MESSAGE = 'Your progress is not saved to the cloud yet. It will try again.';
 export const PULL_FAILED_MESSAGE =
   'Could not check the cloud for newer progress. Check your internet connection and try again.';
-export const PULL_SERVER_MESSAGE =
-  'The cloud had a problem while checking for newer progress. Please try again in a little while.';
 export const SIGN_IN_EXPIRED_MESSAGE = 'Your sign-in has expired. Please log out and log in again.';
 
 export interface SyncApi {
@@ -175,21 +173,14 @@ export class SyncService implements SyncApi {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) {
-        // Local data stays as it is. The status goes to the console for diagnosis, never to the parent.
-        console.warn('Cloud pull failed with HTTP status', response.status);
-        this.setError('pull', this.errorFor(response.status, PULL_SERVER_MESSAGE));
+        // Local data stays as it is.
+        this.setError('pull', this.errorFor(response.status, PULL_FAILED_MESSAGE));
         return;
       }
       const body = (await response.json()) as { items?: CloudWordState[] };
       items = Array.isArray(body.items) ? body.items : [];
-    } catch (err) {
-      // Local data stays as it is.
-      if (globalThis.navigator?.onLine === false) {
-        // Offline is not an error. The `online` listener pulls again when the connection returns.
-        return;
-      }
-      // The request never completed (no connection, DNS, or a CORS block) or the reply was not JSON.
-      console.warn('Cloud pull failed', err);
+    } catch {
+      // Offline or API error: local data stays as it is.
       this.setError('pull', PULL_FAILED_MESSAGE);
       return;
     }
@@ -227,15 +218,14 @@ export class SyncService implements SyncApi {
     return run;
   }
 
-  /** Refreshes (flush, then pull) when the device comes back online or the page is hidden. Safe to call more than once. */
+  /** Flushes when the device comes back online or the page is hidden. Safe to call more than once. */
   start(): void {
     if (this.stopListening) {
       return;
     }
     const g = globalThis as unknown as Partial<Window & typeof globalThis>;
     const doc = g.document;
-    // Coming back online also pulls, so a pull error from the offline period clears itself.
-    const onOnline = () => void this.refresh();
+    const onOnline = () => void this.flush();
     const onVisibility = () => {
       if (doc?.visibilityState === 'hidden') {
         void this.flush();
