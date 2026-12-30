@@ -316,6 +316,15 @@ export class SyncService implements SyncApi {
       this.markSynced('push');
     }
   }
+  /** The `message` field of an error reply, or an empty string. Never throws. */
+  private async reasonOf(response: Response): Promise<string> {
+    try {
+      const body = (await response.json()) as { message?: unknown };
+      return typeof body?.message === 'string' ? body.message : '';
+    } catch {
+      return '';
+    }
+  }
   /** `ok`: applied. `skip`: the API refused this batch. `stop`: stop sending for now. */
   private async sendBatch(batch: UserWordState[], token: string): Promise<'ok' | 'skip' | 'stop'> {
     let body: PutResponse;
@@ -326,12 +335,16 @@ export class SyncService implements SyncApi {
         body: JSON.stringify({ items: batch.map(toCloudRecord) }),
       });
       if (!response.ok) {
+        // The status and the API's message go to the console for diagnosis, never to the parent.
+        console.warn('Cloud save failed with HTTP status', response.status, await this.reasonOf(response));
         this.setError('push', this.errorFor(response.status, PUSH_FAILED_MESSAGE));
         const refused = response.status >= 400 && response.status < 500 && response.status !== 401 && response.status !== 403;
         return refused ? 'skip' : 'stop';
       }
       body = ((await response.json()) as PutResponse) ?? {};
-    } catch {
+    } catch (err) {
+      // The request never completed (no connection, DNS, a CORS or CSP block) or the reply was not JSON.
+      console.warn('Cloud save failed', err);
       this.setError('push', PUSH_FAILED_MESSAGE);
       return 'stop';
     }

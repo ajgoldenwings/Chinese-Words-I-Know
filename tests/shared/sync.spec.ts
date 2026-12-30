@@ -301,6 +301,18 @@ describe('SyncService status and refresh', () => {
     service.dispose();
     warn.mockRestore();
   });
+  it('logs the status and the API message when a save is refused', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const fetchFn = vi.fn(() =>
+      Promise.resolve({ ok: false, status: 400, json: () => Promise.resolve({ message: 'One of the items is not valid.' }) } as Response),
+    );
+    const { service, last } = make([pending('cat')], fetchFn);
+    await service.flush();
+    expect(last().error).toBe(PUSH_FAILED_MESSAGE);
+    expect(warn).toHaveBeenCalledWith('Cloud save failed with HTTP status', 400, 'One of the items is not valid.');
+    service.dispose();
+    warn.mockRestore();
+  });
   it('shows a push error when a save fails, then clears it after a good save', async () => {
     const fetchFn = vi
       .fn()

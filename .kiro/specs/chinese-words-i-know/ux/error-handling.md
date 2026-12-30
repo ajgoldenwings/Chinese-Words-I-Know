@@ -33,7 +33,7 @@ Two things happen. A toast appears once when sync moves from working to failed: 
 | Pull failed while the device is offline | No message. See [No internet connection](#no-internet-connection) below |
 | Sign-in expired or refused (401, 403, no token while signed in) | "Your sign-in has expired. Please log out and log in again." |
 
-A batch the API refuses (4xx other than 401/403) is skipped, so one bad record cannot block the rest. Later batches still send. Messages never include status codes or stack traces. The status code or the error is written to the browser console (`console.warn`) so a failure can be diagnosed.
+A batch the API refuses (4xx other than 401/403) is skipped, so one bad record cannot block the rest. Later batches still send. Messages never include status codes or stack traces. The status code, the API's `message` (when there is one) or the error is written to the browser console (`console.warn`) for both pushes and pulls, so a failure can be diagnosed.
 
 **Sync write rejected because the cloud has a newer record:**
 No message. The client adopts the newer cloud record and marks the local record as synced. See [Cloud Sync](../cloud/sync.md).
