@@ -13,6 +13,19 @@
   body {
     @apply bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100;
   }
+  /* Nothing on screen can be selected or highlighted, and a long press shows no callout. Form fields stay editable. */
+  html,
+  body {
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  input,
+  textarea,
+  [contenteditable='true'] {
+    -webkit-user-select: text;
+    user-select: text;
+  }
 }
 
 /*
