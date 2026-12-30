@@ -22,6 +22,18 @@ describe('ChineseWordsStatefulStack', () => {
   test('user pool and public client exist, outputs exported', () => {
     template.hasResource('AWS::Cognito::UserPool', { DeletionPolicy: 'Retain' });
     template.hasResourceProperties('AWS::Cognito::UserPoolClient', { GenerateSecret: false });
+    // The sign-up screen (src/web/app/services/auth.service.ts, passwordProblem) checks the same rules.
+    template.hasResourceProperties('AWS::Cognito::UserPool', {
+      Policies: {
+        PasswordPolicy: {
+          MinimumLength: 8,
+          RequireLowercase: true,
+          RequireUppercase: true,
+          RequireNumbers: true,
+          RequireSymbols: true,
+        },
+      },
+    });
     template.hasOutput('UserPoolId', {});
     template.hasOutput('UserPoolClientId', {});
   });

@@ -1,8 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, inject, model, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Injector, afterNextRender, effect, inject, model, signal, untracked } from '@angular/core';
 import { AppStore } from '@shared/store';
 import { FieldErrorComponent, NotificationService } from '../../components';
-import { AuthService, type AuthFailure, type AuthField } from '../../services/auth.service';
+import { AuthService, PASSWORD_HELP, RESET_REQUIRED_FAILURE, passwordProblem, type AuthFailure, type AuthField } from '../../services/auth.service';
 
 export type AccountView = 'sign-in' | 'sign-up' | 'confirm' | 'forgot' | 'reset' | 'account';
 
@@ -12,6 +12,15 @@ const FIELD_IDS: Record<AuthField, string> = {
   code: 'account-code',
 };
 
+/** The fields each view shows. An inline error for any other field would be invisible. */
+const VIEW_FIELDS: Record<AccountView, AuthField[]> = {
+  'sign-in': ['email', 'password'],
+  'sign-up': ['email', 'password'],
+  confirm: ['code'],
+  forgot: ['email'],
+  reset: ['code', 'password'],
+  account: [],
+};
 const BUTTON = 'min-h-11 min-w-11 w-full rounded-xl px-5 py-3 text-lg font-semibold';
 const PRIMARY = `${BUTTON} bg-slate-800 dark:bg-slate-200 text-white disabled:opacity-60 dark:text-slate-900`;
 const LINK = 'min-h-11 min-w-11 px-2 text-base font-medium text-slate-700 dark:text-slate-200 underline';
@@ -36,6 +45,7 @@ const INPUT = 'min-h-11 w-full rounded-lg border-2 border-slate-400 dark:border-
           aria-labelledby="account-title"
           data-testid="account-panel"
           (click)="$event.stopPropagation()"
+          (keydown.escape)="close()"
         >
           <header class="flex items-center justify-between">
             <h2 id="account-title" class="text-2xl font-semibold">{{ title() }}</h2>
@@ -69,7 +79,7 @@ const INPUT = 'min-h-11 w-full rounded-lg border-2 border-slate-400 dark:border-
               <form class="flex flex-col gap-3" novalidate (submit)="submit($event)">
                 <ng-container *ngTemplateOutlet="emailField" />
                 <ng-container *ngTemplateOutlet="passwordField" />
-                <p class="text-sm text-slate-600 dark:text-slate-300">At least 8 characters, with upper and lower case letters and a number.</p>
+                <p class="text-sm text-slate-600 dark:text-slate-300" data-testid="password-help">{{ passwordHelp }}</p>
                 <button type="submit" [class]="primary" [disabled]="auth.busy()" data-testid="account-submit">Create account</button>
               </form>
               <button type="button" [class]="link" data-testid="account-go-sign-in" (click)="go('sign-in')">I already have an account</button>
@@ -96,6 +106,7 @@ const INPUT = 'min-h-11 w-full rounded-lg border-2 border-slate-400 dark:border-
                 <p class="text-base">We emailed a code to {{ email() }}. Enter it and choose a new password.</p>
                 <ng-container *ngTemplateOutlet="codeField" />
                 <ng-container *ngTemplateOutlet="passwordField" />
+                <p class="text-sm text-slate-600 dark:text-slate-300" data-testid="password-help">{{ passwordHelp }}</p>
                 <button type="submit" [class]="primary" [disabled]="auth.busy()" data-testid="account-submit">Set new password</button>
               </form>
               <button type="button" [class]="link" data-testid="account-go-sign-in" (click)="go('sign-in')">Back to sign in</button>
@@ -173,12 +184,23 @@ export class AccountPanelComponent {
   protected readonly primary = PRIMARY;
   protected readonly link = LINK;
   protected readonly input = INPUT;
+  protected readonly passwordHelp = PASSWORD_HELP;
+  private readonly injector = inject(Injector);
 
   constructor() {
     void this.auth.restore();
-    // Each time the panel opens, start on the right view with empty fields.
+    // Each time the panel opens, start on the right view. A half-finished code screen is kept.
     effect(() => {
       if (this.open()) untracked(() => this.reset());
+    });
+    // Move focus to the first field whenever the panel opens or the view changes.
+    effect(() => {
+      if (!this.open()) return;
+      const view = this.view();
+      untracked(() => {
+        const first = VIEW_FIELDS[view][0];
+        if (first) afterNextRender(() => this.focusField(first), { injector: this.injector });
+      });
     });
   }
 
@@ -201,8 +223,14 @@ export class AccountPanelComponent {
   private reset(): void {
     this.clearAll();
     this.password.set('');
-    this.code.set('');
-    this.view.set(this.auth.signedIn() ? 'account' : 'sign-in');
+    const current = this.view();
+    if (this.auth.signedIn()) {
+      this.view.set('account');
+    } else if (current !== 'confirm' && current !== 'reset') {
+      // Closing by accident while waiting for an emailed code should not lose the code screen.
+      this.code.set('');
+      this.view.set('sign-in');
+    }
   }
 
   close(): void {
@@ -250,16 +278,27 @@ export class AccountPanelComponent {
       if (!pw) {
         this.fieldError('password', 'Please enter a password.');
         ok = false;
-      } else if (view !== 'sign-in' && pw.length < 8) {
-        this.fieldError('password', 'Please use at least 8 characters.');
-        ok = false;
+      } else if (view !== 'sign-in') {
+        const problem = passwordProblem(pw);
+        if (problem) {
+          this.fieldError('password', problem);
+          ok = false;
+        }
       }
     }
     if ((view === 'confirm' || view === 'reset') && !this.code().trim()) {
       this.fieldError('code', 'Please enter the code from the email.');
       ok = false;
     }
+    if (!ok) {
+      const first = VIEW_FIELDS[view].find((f) => this.notifications.fieldError(FIELD_IDS[f])() !== null);
+      if (first) this.focusField(first);
+    }
     return ok;
+  }
+
+  private focusField(field: AuthField): void {
+    document.getElementById(FIELD_IDS[field])?.focus();
   }
 
   protected async submit(event: Event): Promise<void> {
@@ -269,8 +308,9 @@ export class AccountPanelComponent {
     switch (this.view()) {
       case 'sign-in': {
         const r = await this.auth.signIn(email, this.password());
-        if (!r.ok) return this.fail(r.failure, () => this.view.set('confirm'));
-        if (r.value === 'confirm-sign-up') return this.go('confirm');
+        if (!r.ok) return this.fail(r.failure);
+        if (r.value === 'confirm-sign-up') return this.openConfirmFromSignIn();
+        if (r.value === 'reset-password') return this.fail(RESET_REQUIRED_FAILURE);
         this.finish('Signed in.');
         return;
       }
@@ -278,7 +318,12 @@ export class AccountPanelComponent {
         const r = await this.auth.signUp(email, this.password());
         if (!r.ok) return this.fail(r.failure);
         this.password.set('');
-        this.view.set('confirm');
+        if (r.value === 'done') {
+          this.notifications.showToast('Account created. Please sign in.');
+          this.view.set('sign-in');
+        } else {
+          this.view.set('confirm');
+        }
         return;
       }
       case 'confirm': {
@@ -326,22 +371,47 @@ export class AccountPanelComponent {
     this.close();
   }
 
-  /** Shows a failure with its treatment. `onModalAction` overrides what a modal button does. */
-  private fail(failure: AuthFailure, onModalAction?: () => void): void {
+  /** Sign-in found an account that was never verified. Send a fresh code, since the first one may be lost. */
+  private async openConfirmFromSignIn(): Promise<void> {
+    this.go('confirm');
+    await this.resend();
+  }
+
+  private goFromModal(target: 'confirm' | 'sign-in' | 'forgot'): void {
+    if (target === 'confirm') {
+      void this.openConfirmFromSignIn();
+      return;
+    }
+    // Keeps the email the parent typed and drops the password.
+    this.go(target);
+  }
+
+  /** Shows a failure with its treatment. A modal with `goTo` opens that view when its button is tapped. */
+  private fail(failure: AuthFailure): void {
     switch (failure.treatment) {
       case 'inline':
+        if (!VIEW_FIELDS[this.view()].includes(failure.field)) {
+          // The field is not on this screen, so an inline message would never be seen.
+          this.notifications.showModal({ message: failure.message, actionLabel: 'OK' });
+          return;
+        }
         this.fieldError(failure.field, failure.message);
+        this.focusField(failure.field);
         return;
       case 'toast':
         this.notifications.showToast(failure.message);
         return;
-      case 'modal':
+      case 'modal': {
+        const goTo = failure.goTo;
+        const view = this.view();
         this.notifications.showModal({
           message: failure.message,
           actionLabel: failure.actionLabel,
-          onAction: onModalAction,
+          // With no destination, put the cursor back where the parent can fix the problem.
+          onAction: goTo ? () => this.goFromModal(goTo) : () => this.focusField(view === 'sign-in' ? 'password' : VIEW_FIELDS[view][0]),
         });
         return;
+      }
     }
   }
 }

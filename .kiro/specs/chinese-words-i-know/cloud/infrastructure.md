@@ -146,9 +146,13 @@ Upserts up to 25 `UserWordState` records. Each record is written with a conditio
 | Flow | Behavior |
 |---|---|
 | Sign up | Email and password. Cognito emails a verification code, and the account is active once the code is entered |
-| Sign in | Email and password |
+| Sign in | Email and password. A wrong email or password shows a "Try again" dialog and stays on the sign-in screen. An account that was never verified opens the code screen and a new code is sent. An account that must reset its password opens the reset screen |
 | Forgot password | Cognito emails a reset code, and the parent sets a new password |
 | Sign out | Stops sync and clears the tokens. Local progress stays on the device |
+
+**Password rules** are set by the user pool and checked on the screen before the request is sent, so the two must match: at least 8 characters, with an upper case letter, a lower case letter, a number and a symbol. `infra/test/infra.test.ts` pins the pool policy, and `passwordProblem` in `auth.service.ts` mirrors it. Change both together.
+
+**Where an error shows** depends on the screen. An inline error appears only on a field the screen has. Any other error is shown in a dialog, so no failure is ever silent. Tests: [Auth Test Plan](auth-test-plan.md).
 
 Turning `cloudSyncEnabled` on opens sign-in, with a "Create account" option. Turning it off signs out and pauses sync. Error text for these flows follows [Error Handling](../ux/error-handling.md).
 

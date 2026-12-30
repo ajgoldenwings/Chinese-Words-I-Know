@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { APP_STORAGE, AppStore, MemoryStorage, createDefaultWordState } from '@shared/store';
 import { NotificationService } from '../../src/web/app/components';
 import { HomeComponent } from '../../src/web/app/screens/home/home.component';
-import { AUTH_CONFIG, AuthService } from '../../src/web/app/services/auth.service';
+import { AUTH_CONFIG, AuthService, passwordProblem, toFailure } from '../../src/web/app/services/auth.service';
 import { SyncStatusService } from '../../src/web/app/services/sync-status.service';
 
 const amplify = vi.hoisted(() => ({
@@ -56,7 +56,7 @@ describe('AuthService', () => {
   it('sign up succeeds and asks for the code', async () => {
     setup();
     amplify.signUp.mockResolvedValue({ nextStep: { signUpStep: 'CONFIRM_SIGN_UP' } });
-    const r = await TestBed.inject(AuthService).signUp(' a@b.co ', 'Passw0rdx');
+    const r = await TestBed.inject(AuthService).signUp(' a@b.co ', 'Passw0rd!');
     expect(r).toEqual({ ok: true, value: 'confirm' });
     expect(amplify.signUp.mock.calls[0][0].username).toBe('a@b.co');
   });
@@ -64,7 +64,7 @@ describe('AuthService', () => {
   it('sign up with an existing email fails inline on the email field', async () => {
     setup();
     amplify.signUp.mockRejectedValue(err('UsernameExistsException'));
-    const r = await TestBed.inject(AuthService).signUp('a@b.co', 'Passw0rdx');
+    const r = await TestBed.inject(AuthService).signUp('a@b.co', 'Passw0rd!');
     expect(r.ok === false && r.failure).toMatchObject({ treatment: 'inline', field: 'email' });
   });
 
@@ -109,9 +109,9 @@ describe('AuthService', () => {
     amplify.resetPassword.mockResolvedValue({});
     amplify.confirmResetPassword.mockResolvedValueOnce(undefined);
     expect((await auth.requestPasswordReset('a@b.co')).ok).toBe(true);
-    expect((await auth.confirmPasswordReset('a@b.co', '123456', 'Passw0rdx')).ok).toBe(true);
+    expect((await auth.confirmPasswordReset('a@b.co', '123456', 'Passw0rd!')).ok).toBe(true);
     amplify.confirmResetPassword.mockRejectedValueOnce(err('ExpiredCodeException'));
-    const r = await auth.confirmPasswordReset('a@b.co', '1', 'Passw0rdx');
+    const r = await auth.confirmPasswordReset('a@b.co', '1', 'Passw0rd!');
     expect(r.ok === false && r.failure).toMatchObject({ treatment: 'inline', field: 'code' });
   });
 
@@ -131,6 +131,71 @@ describe('AuthService', () => {
     expect(r.ok === false && r.failure.treatment).toBe('modal');
     expect(amplify.signIn).not.toHaveBeenCalled();
     expect(amplify.configure).not.toHaveBeenCalled();
+  });
+});
+
+describe('Password policy', () => {
+  it.each(['Passw0rd!', 'abcDEF1?x', 'Zz9 spaces!'])('accepts %s', (pw) => {
+    expect(passwordProblem(pw)).toBeNull();
+  });
+  it.each([
+    ['', 'empty'],
+    ['Pa0!', 'too short'],
+    ['passw0rd!', 'no upper case'],
+    ['PASSW0RD!', 'no lower case'],
+    ['Password!', 'no number'],
+    ['Passw0rdx', 'no symbol'],
+  ])('rejects %s (%s) and mentions the symbol rule', (pw) => {
+    expect(passwordProblem(pw)).toContain('symbol');
+  });
+});
+
+describe('Error mapping', () => {
+  it('maps the same Cognito error differently where the screen differs', () => {
+    expect(toFailure(err('InvalidParameterException'), 'sign-up')).toMatchObject({ treatment: 'inline', field: 'password' });
+    expect(toFailure(err('InvalidParameterException'), 'forgot')).toMatchObject({ treatment: 'modal', goTo: 'sign-in' });
+    expect(toFailure(err('InvalidParameterException'), 'resend')).toMatchObject({ treatment: 'modal', goTo: 'sign-in' });
+    expect(toFailure(err('NotAuthorizedException'), 'confirm')).toMatchObject({ treatment: 'modal', goTo: 'sign-in' });
+    expect(toFailure(err('NotAuthorizedException'), 'sign-in')).toMatchObject({ treatment: 'modal', actionLabel: 'Try again' });
+    expect(toFailure(err('NotAuthorizedException'), 'sign-in')).not.toHaveProperty('goTo');
+  });
+  it('only the unverified-email error opens the code screen', () => {
+    expect(toFailure(err('UserNotConfirmedException'), 'sign-in')).toMatchObject({ goTo: 'confirm' });
+    for (const name of ['NotAuthorizedException', 'UserNotFoundException', 'LimitExceededException', 'SomethingElse']) {
+      expect(toFailure(err(name), 'sign-in')).not.toHaveProperty('goTo', 'confirm');
+    }
+  });
+  it('never leaks a raw error message', () => {
+    const f = toFailure(Object.assign(new Error('stack: secret detail'), { name: 'Weird' }));
+    expect(JSON.stringify(f)).not.toContain('secret');
+  });
+});
+
+describe('AuthService stale session', () => {
+  it('checks the typed password instead of trusting a session already on the device', async () => {
+    setup();
+    const auth = TestBed.inject(AuthService);
+    amplify.signIn.mockRejectedValueOnce(err('UserAlreadyAuthenticatedException'));
+    amplify.signOut.mockResolvedValue(undefined);
+    amplify.signIn.mockRejectedValueOnce(err('NotAuthorizedException'));
+    const r = await auth.signIn('other@b.co', 'wrong');
+    expect(r.ok).toBe(false);
+    expect(amplify.signOut).toHaveBeenCalledTimes(1);
+    expect(auth.signedIn()).toBe(false);
+  });
+  it('signs in after clearing the stale session when the password is right', async () => {
+    setup();
+    const auth = TestBed.inject(AuthService);
+    amplify.signIn.mockRejectedValueOnce(err('UserAlreadyAuthenticatedException'));
+    amplify.signOut.mockResolvedValue(undefined);
+    amplify.signIn.mockResolvedValueOnce({ isSignedIn: true, nextStep: { signInStep: 'DONE' } });
+    expect(await auth.signIn('a@b.co', 'Passw0rd!')).toEqual({ ok: true, value: 'done' });
+    expect(auth.email()).toBe('a@b.co');
+  });
+  it('reports a reset-required account as its own step', async () => {
+    setup();
+    amplify.signIn.mockResolvedValue({ isSignedIn: false, nextStep: { signInStep: 'RESET_PASSWORD' } });
+    expect(await TestBed.inject(AuthService).signIn('a@b.co', 'x')).toEqual({ ok: true, value: 'reset-password' });
   });
 });
 
@@ -188,7 +253,7 @@ describe('Account panel', () => {
     click('account-go-sign-up');
     amplify.signUp.mockResolvedValue({ nextStep: { signUpStep: 'CONFIRM_SIGN_UP' } });
     type('account-email', 'a@b.co');
-    type('account-password', 'Passw0rdx');
+    type('account-password', 'Passw0rd!');
     await submit();
     expect(q('account-code')).not.toBeNull();
     amplify.confirmSignUp.mockRejectedValueOnce(err('CodeMismatchException'));
@@ -212,7 +277,7 @@ describe('Account panel', () => {
     expect(q('account-code')).not.toBeNull();
     amplify.confirmResetPassword.mockResolvedValue(undefined);
     type('account-code', '123456');
-    type('account-password', 'NewPassw0rd');
+    type('account-password', 'NewPassw0rd!');
     await submit();
     expect(notes.toasts().map((t) => t.message)).toContain('Password changed. Please sign in.');
     expect(q('account-go-forgot')).not.toBeNull();
@@ -223,7 +288,7 @@ describe('Account panel', () => {
     const notes = TestBed.inject(NotificationService);
     amplify.signIn.mockRejectedValue(err('UserNotConfirmedException'));
     type('account-email', 'a@b.co');
-    type('account-password', 'Passw0rdx');
+    type('account-password', 'Passw0rd!');
     await submit();
     expect(notes.modal()?.actionLabel).toBe('Enter code');
     notes.confirmModal();
@@ -238,7 +303,7 @@ describe('Account panel', () => {
     expect(store.settings().cloudSyncEnabled).toBe(false);
     amplify.signIn.mockResolvedValue({ isSignedIn: true, nextStep: { signInStep: 'DONE' } });
     type('account-email', 'a@b.co');
-    type('account-password', 'Passw0rdx');
+    type('account-password', 'Passw0rd!');
     await submit();
     harness.detectChanges();
     expect(store.settings().cloudSyncEnabled).toBe(true);
@@ -252,7 +317,7 @@ describe('Account panel', () => {
       const ctx = await open();
       amplify.signIn.mockResolvedValue({ isSignedIn: true, nextStep: { signInStep: 'DONE' } });
       ctx.type('account-email', 'a@b.co');
-      ctx.type('account-password', 'Passw0rdx');
+      ctx.type('account-password', 'Passw0rd!');
       await ctx.submit();
       ctx.harness.detectChanges();
       return { ...ctx, status: TestBed.inject(SyncStatusService) };
@@ -297,7 +362,7 @@ describe('Account panel', () => {
     const before = structuredClone(store.wordStates());
     amplify.signIn.mockResolvedValue({ isSignedIn: true, nextStep: { signInStep: 'DONE' } });
     type('account-email', 'a@b.co');
-    type('account-password', 'Passw0rdx');
+    type('account-password', 'Passw0rd!');
     await submit();
     harness.detectChanges();
     amplify.signOut.mockResolvedValue(undefined);
