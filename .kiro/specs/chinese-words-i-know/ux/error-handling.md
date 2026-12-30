@@ -28,10 +28,12 @@ Two things happen. A toast appears once when sync moves from working to failed: 
 | Failure | Message in the settings panel |
 |---|---|
 | Push failed (network, API 5xx, a batch the API refuses) | "Your progress is not saved to the cloud yet. It will try again." |
-| Pull failed (network, API 5xx) | "Could not check the cloud for newer progress. Check your internet connection and try again." |
+| Pull failed, request did not complete while the device is online (no connection, DNS, CORS block, unreadable reply) | "Could not check the cloud for newer progress. Check your internet connection and try again." |
+| Pull failed, the API answered with an error (5xx, 404, other 4xx) | "The cloud had a problem while checking for newer progress. Please try again in a little while." |
+| Pull failed while the device is offline | No message. See [No internet connection](#no-internet-connection) below |
 | Sign-in expired or refused (401, 403, no token while signed in) | "Your sign-in has expired. Please log out and log in again." |
 
-A batch the API refuses (4xx other than 401/403) is skipped, so one bad record cannot block the rest. Later batches still send. Messages never include status codes or stack traces.
+A batch the API refuses (4xx other than 401/403) is skipped, so one bad record cannot block the rest. Later batches still send. Messages never include status codes or stack traces. The status code or the error is written to the browser console (`console.warn`) so a failure can be diagnosed.
 
 **Sync write rejected because the cloud has a newer record:**
 No message. The client adopts the newer cloud record and marks the local record as synced. See [Cloud Sync](../cloud/sync.md).
@@ -40,7 +42,7 @@ No message. The client adopts the newer cloud record and marks the local record 
 Amplify Auth silently refreshes the token in the background. If refresh fails, `SyncService` pauses and a toast appears: *"Signed out — your progress is saved on this device."* The session is not interrupted.
 
 **No internet connection:**
-No error shown. The app works fully offline. Sync pauses silently. When connectivity returns, `SyncService` resumes automatically.
+No error shown. The app works fully offline. Sync pauses silently, including a pull that fails while `navigator.onLine` is false. When the browser fires `online`, `SyncService` runs `refresh()` (flush, then pull), so any pending records are sent and an earlier pull error clears without a tap.
 
 **Content JSON fails to parse (corrupted or missing):**
 Full-screen error state: *"Something went wrong loading the words. Please refresh."* with a Reload button. This is the only scenario where the app cannot function at all.

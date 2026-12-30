@@ -3,6 +3,7 @@ import type { UserWordState } from '@shared/entities';
 import {
   MAX_BATCH_SIZE,
   PULL_FAILED_MESSAGE,
+  PULL_SERVER_MESSAGE,
   PUSH_FAILED_MESSAGE,
   SIGN_IN_EXPIRED_MESSAGE,
   SyncService,
@@ -269,6 +270,36 @@ describe('SyncService status and refresh', () => {
     expect(last().error).toBe(PULL_FAILED_MESSAGE);
     expect(last().lastSyncedAt).toBeNull();
     expect(fs.get()['cat'].syncStatus).toBe('pending');
+  });
+  it('shows a server-problem message, not a connection message, when the API answers with an error', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { service, last } = make([], failing(500));
+    await service.syncOnLoad();
+    expect(last().error).toBe(PULL_SERVER_MESSAGE);
+    expect(warn).toHaveBeenCalledWith('Cloud pull failed with HTTP status', 500);
+    warn.mockRestore();
+  });
+  it('shows no pull error while the device is offline', async () => {
+    const online = vi.spyOn(globalThis.navigator, 'onLine', 'get').mockReturnValue(false);
+    const { service, last } = make([], vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))));
+    await service.syncOnLoad();
+    expect(last().error).toBeNull();
+    online.mockRestore();
+  });
+  it('pulls again when the device comes back online and clears the pull error', async () => {
+    const fetchFn = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockImplementation(() => jsonResponse({ items: [] }));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const { service, last } = make([], fetchFn);
+    service.start();
+    await service.syncOnLoad();
+    expect(last().error).toBe(PULL_FAILED_MESSAGE);
+    globalThis.dispatchEvent(new Event('online'));
+    await vi.waitFor(() => expect(last().error).toBeNull());
+    service.dispose();
+    warn.mockRestore();
   });
   it('shows a push error when a save fails, then clears it after a good save', async () => {
     const fetchFn = vi
